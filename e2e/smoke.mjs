@@ -21,6 +21,8 @@ import { trafficAnswer } from './fixtures/traffic.mjs';
 import { satelliteChecks } from './satellite-checks.mjs';
 import { makeArchive } from './fixtures/satellite.mjs';
 import { lessonChecks } from './lesson-checks.mjs';
+import { landingChecks } from './landing-checks.mjs';
+import { readyChecks } from './ready-checks.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -55,7 +57,9 @@ const server = createServer((req, res) => {
   res.end(readFileSync(file));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${server.address().port}/`;
+const site = `http://127.0.0.1:${server.address().port}/`;
+/** the app; the landing page is at `site` */
+const base = `${site}app/`;
 
 // ------------------------------------------------------------------ network fixtures
 
@@ -237,7 +241,7 @@ try {
   watchConsole(page, 'desktop');
   await page.goto(base);
   await page.waitForSelector('#welcome', { state: 'visible' });
-  expect(/through data/.test(await page.textContent('#welcome-title')) && (await page.locator('.layer-card').count()) === 7, 'the start page is Your Place · Data’s, with its layers as cards');
+  expect(/geography lesson/.test(await page.textContent('#welcome-title')) && (await page.locator('.layer-card').count()) === 7 && (await page.locator('#ready-list .ready-item').count()) >= 1, 'the app’s start screen is about lessons, with the ready-made ones and what the model can show');
   const fitsDesktop = await landingFits(page);
   expect(fitsDesktop.ok, `the start page shows its title below the search bar and scrolls to its end (title at ${fitsDesktop.title} px, bar ends at ${fitsDesktop.bar})`);
   await shot(page, '01-landing-desktop');
@@ -257,13 +261,13 @@ try {
   expect(head.title.length > 20 && head.title.length <= 60, `page title fits search results (${head.title.length} characters)`);
   expect(head.description.length >= 100 && head.description.length <= 160, `meta description fits search results (${head.description.length} characters)`);
   expect(/^https:\/\/.+\/$/.test(head.canonical) && !head.canonical.includes('%'), `canonical link is an absolute URL (${head.canonical})`);
-  expect(head.ogImage === `${head.canonical}og.jpg` && head.twitterCard === 'summary_large_image', 'link previews point at the preview image');
-  expect(head.ld?.['@type'] === 'WebApplication' && head.ld.url === head.canonical, 'structured data describes the app');
-  for (const f of ['og.jpg', 'sitemap.xml', 'robots.txt', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'screenshot.jpg', 'manifest.webmanifest', 'about/index.html', 'timetables/freiburg-2026.zip', 'areas/freiburg-rent-2022.csv', 'areas/amsterdam-income-cbs.geojson']) {
+  expect(/\/app\/$/.test(head.canonical) && head.ogImage === `${head.canonical.replace(/app\/$/, '')}og.jpg` && head.twitterCard === 'summary_large_image', 'the app has its own address under the site, and link previews point at the preview image');
+  for (const f of ['og.jpg', 'sitemap.xml', 'robots.txt', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'screenshot.jpg', 'manifest.webmanifest', 'index.html', 'app/index.html', 'about/index.html', 'timetables/freiburg-2026.zip', 'areas/freiburg-rent-2022.csv', 'areas/amsterdam-income-cbs.geojson']) {
     expect(existsSync(join(dist, f)), `build includes ${f}`);
   }
   const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
-  expect(sitemap.includes(`<loc>${head.canonical}</loc>`) && sitemap.includes(`<loc>${head.canonical}about/</loc>`) && !sitemap.includes(`${head.canonical}data/`), 'sitemap lists the app and the about page');
+  const siteUrl = head.canonical.replace(/app\/$/, '');
+  expect(sitemap.includes(`<loc>${siteUrl}</loc>`) && sitemap.includes(`<loc>${siteUrl}app/</loc>`) && sitemap.includes(`<loc>${siteUrl}about/</loc>`), 'sitemap lists the landing page, the app and the about page');
   expect(!existsSync(join(dist, 'data')), 'the build is the data app alone: no second app in it');
 
   await page.fill('#search-input', 'Stuttgart');
@@ -286,11 +290,11 @@ try {
   expect(/lat=48\.7765/.test(hash) && /cam=/.test(hash), 'URL hash holds coordinates and camera');
   expect(!/stuttgart/i.test(hash), 'URL hash holds no address text');
   expect(/Stuttgart/.test(await page.textContent('#place-title')), 'sheet shows the place name');
-  expect(/^Stuttgart.* · Your Place Data$/.test(await page.title()), `browser tab names the place (“${await page.title()}”)`);
+  expect(/^Stuttgart.* · 3D Teaching$/.test(await page.title()), `browser tab names the place (“${await page.title()}”)`);
   expect(/buildings/.test(await page.textContent('#describe')), 'text description lists buildings');
   const doors = await page.evaluate(() => ({
     dataControls: document.querySelectorAll('#route-control, #data-layer-group, #route-file').length,
-    elsewhere: document.querySelectorAll('#other-app, #stl-btn, #print-details, a[href^="../"], a[href*="/data/"]').length,
+    elsewhere: document.querySelectorAll('#other-app, #stl-btn, #print-details, a[href^="../"]:not([href="../about/"]), a[href*="/data/"]').length,
   }));
   expect(doors.dataControls === 3 && doors.elsewhere === 0, 'the app stands on its own: its data controls, no 3D print, no link to another app');
   await settle(page, 2200);
@@ -394,7 +398,7 @@ try {
   const posterPath = join(out, '06-poster.png');
   await download.saveAs(posterPath);
   const posterSize = statSync(posterPath).size;
-  expect(posterSize > 200000 && /^your-place-data-.+-2km\.png$/.test(download.suggestedFilename()), `the image downloads as a PNG (${download.suggestedFilename()}, ${Math.round(posterSize / 1024)} KB)`);
+  expect(posterSize > 200000 && /^3d-teaching-.+-2km\.png$/.test(download.suggestedFilename()), `the image downloads as a PNG (${download.suggestedFilename()}, ${Math.round(posterSize / 1024)} KB)`);
 
   // your own title and a second line on the image, and in its file name
   await page.click('#share-btn');
@@ -403,7 +407,7 @@ try {
   await page.fill('#image-title', 'Rents in Stuttgart');
   await page.fill('#image-subtitle', '2022 census');
   const [titledPoster] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#poster-btn')]);
-  expect(titledPoster.suggestedFilename() === 'your-place-data-rents-in-stuttgart-2km.png', `the image uses your own title (${titledPoster.suggestedFilename()})`);
+  expect(titledPoster.suggestedFilename() === '3d-teaching-rents-in-stuttgart-2km.png', `the image uses your own title (${titledPoster.suggestedFilename()})`);
   await titledPoster.saveAs(join(out, '06e-titled-poster.png'));
   await page.click('#share-btn');
   await page.keyboard.press('Escape');
@@ -606,7 +610,7 @@ try {
   watchConsole(sp, 'search');
   await sp.goto(base);
   await sp.waitForSelector('#welcome', { state: 'visible' });
-  expect(/through data/.test(await sp.textContent('#welcome-title')), 'the start screen says what the app shows: a city through data');
+  expect(/geography lesson/.test(await sp.textContent('#welcome-title')), 'the start screen says what the app is for: a geography lesson');
   const nomBefore = counters.nominatim ?? 0;
   await sp.fill('#search-input', 'Königstraße 28, Stuttgart');
   await sp.waitForSelector('#suggestions li[role="option"]', { timeout: 5000 });
@@ -645,19 +649,18 @@ try {
   const ap = await aboutCtx.newPage();
   watchConsole(ap, 'about');
   const broken = [];
-  ap.on('response', (r) => { if (r.url().startsWith(base) && r.status() >= 400) broken.push(`${r.status()} ${r.url()}`); });
-  await ap.goto(`${base}about/`);
+  ap.on('response', (r) => { if (r.url().startsWith(site) && r.status() >= 400) broken.push(`${r.status()} ${r.url()}`); });
+  await ap.goto(`${site}about/`);
   await ap.waitForLoadState('load');
-  expect(/How Your Place · Data works/.test(await ap.title()), 'about page has its own title');
+  expect(/How 3D Teaching works/.test(await ap.title()), 'about page has its own title');
   expect((await ap.locator('h1').count()) === 1 && (await ap.locator('h2').count()) >= 5, 'about page has one h1 and its sections');
-  expect(await ap.evaluate(() => document.querySelector('.shot img')?.naturalWidth > 0), 'about page screenshot loads');
   expect(broken.length === 0, `about page loads its own files (${broken.join(', ') || 'no 404s'})`);
   expect(await ap.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'about page: no horizontal overflow on a phone');
   expect(/OpenStreetMap contributors/.test(await ap.textContent('body')), 'about page credits OpenStreetMap');
   await shot(ap, '12-about-phone');
   await ap.click('.top .btn');
   await ap.waitForSelector('#welcome', { state: 'visible' });
-  expect(new URL(ap.url()).pathname === '/', '“Open the app” goes back to the app');
+  expect(new URL(ap.url()).pathname === '/app/', '“Open the app” goes to the app');
   await aboutCtx.close();
 
   // ---------------- languages: Portuguese from the browser, German from the picker
@@ -734,6 +737,8 @@ try {
   await areaChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await satelliteChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await lessonChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
+  await landingChecks({ browser, site, base, routeAll, expect, watchConsole, waitStage, settle, shot });
+  await readyChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
 
   // ---------------- dark mode, reduced motion
   const dark = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });

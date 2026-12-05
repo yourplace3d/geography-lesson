@@ -102,9 +102,9 @@ export function lookup(key: string, messages: Messages = t): unknown {
 }
 
 /** Put this language's texts into the page, and fill the language pickers. */
-export function translatePage(root: Document = document): void {
+export function translatePage(root: Document = document, title: string = t.dataHomeTitle): void {
   root.documentElement.lang = locale;
-  root.title = t.dataHomeTitle;
+  root.title = title;
   for (const el of root.querySelectorAll<HTMLElement>('[data-t]')) {
     const v = lookup(el.dataset.t!);
     if (typeof v === 'string') el.textContent = v;

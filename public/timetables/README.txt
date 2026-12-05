@@ -1,4 +1,4 @@
-Timetables for the Public transport layer of Your Place · Data
+Timetables for the Public transport layer of 3D Teaching
 
 freiburg-2026.zip
   Freiburg's public transport timetable (GTFS), used by "Try Freiburg's timetable".

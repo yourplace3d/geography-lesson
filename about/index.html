@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>How Your Place · Data works · open data about your city in 3D</title>
-    <meta name="description" content="How Your Place · Data shows open data on a 3D model of any place: steep streets, traffic, public transport by the timetable, rents and incomes, your own route. Privacy and data sources." />
+    <title>How 3D Teaching works · geography lessons on a 3D model</title>
+    <meta name="description" content="How 3D Teaching works: a lesson is views of a 3D model of any place as stops, each with a task, in one link for the class. Privacy, data sources and questions." />
     <link rel="canonical" href="%SITE_URL%about/" />
     <meta name="theme-color" content="#ebe7df" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)" />
@@ -12,9 +12,9 @@
     <link rel="icon" href="../icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
     <meta property="og:type" content="article" />
-    <meta property="og:site_name" content="Your Place · Data" />
-    <meta property="og:title" content="How Your Place · Data works: open data about your city in 3D" />
-    <meta property="og:description" content="The layers, privacy and data sources of Your Place · Data, free in your browser." />
+    <meta property="og:site_name" content="3D Teaching" />
+    <meta property="og:title" content="How 3D Teaching works: geography lessons on a 3D model" />
+    <meta property="og:description" content="Stops on a 3D model of any place, a task for each, one link for the class. Free, in the browser." />
     <meta property="og:url" content="%SITE_URL%about/" />
     <meta property="og:image" content="%SITE_URL%og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -24,44 +24,44 @@
   </head>
   <body>
     <header class="top">
-      <a class="brand" href="../"><img src="../icon.svg" alt="" width="28" height="28" />Your Place · Data</a>
-      <a class="btn" href="../">Open the app</a>
+      <a class="brand" href="../"><img src="../icon.svg" alt="" width="28" height="28" />3D Teaching</a>
+      <a class="btn" href="../app/">Open the app</a>
     </header>
 
     <main>
       <section class="hero">
         <p class="eyebrow">How it works</p>
-        <h1>Open data about your city, on a 3D model</h1>
+        <h1>Geography lessons on a 3D model of any place</h1>
         <p class="lede">
-          How steep its streets are, how busy, how its trams and buses run, what homes cost and what people earn:
-          search a place and Your Place · Data builds the square around it (300 m to 4 km) in your browser, the real terrain
-          with every mapped building, and lays one layer of open data over it. It’s free, needs no account and works on a phone.
+          Search a place and 3D Teaching builds the square around it (300 m to 4 km) in your browser: the real terrain
+          with every mapped building, roads, water and green areas, a satellite image if you like. You set up views of it,
+          add each as a stop with a task, and the stops in order are your lesson: one link the class opens on any device.
+          It’s free and needs no account.
         </p>
-        <p><a class="btn btn-primary" href="../">Open the app</a></p>
-        <figure class="shot">
-          <img src="../screenshot.jpg" width="1600" height="1000" alt="Freiburg as a 3D model, its buildings coloured by the rent per m² of the 100 m square they stand in, with the panel showing the legend" />
-        </figure>
+        <p><a class="btn btn-primary" href="../app/">Open the app</a></p>
       </section>
 
       <section>
         <h2>Three steps</h2>
         <ol class="steps">
           <li>
-            <strong>Pick a layer and a place.</strong> An address, a street, a village, a postcode or raw coordinates such as
-            <code>48.7765, 9.1772</code>, or one of the examples on the start page.
+            <strong>Pick a place.</strong> An address, a street, a village, a postcode or raw coordinates such as
+            <code>48.7765, 9.1772</code>. Or start from a ready-made lesson and search your own place: it adapts to it,
+            and checks first that the place fits the topic.
           </li>
           <li>
-            <strong>Look around.</strong> Drag to turn and tilt, pinch or scroll to zoom, two fingers (or Shift-drag) to slide.
-            Tap a building to put the pin on it and see its area’s value. Double-tap or double-click a spot to load the area around it.
+            <strong>Collect stops.</strong> Turn, tilt and zoom, switch on contour lines, taller hills, a layer or the satellite image,
+            then “Add this view as a stop” and write a title and a task. Put the stops in order.
           </li>
           <li>
-            <strong>Share it.</strong> A link opens the same view, layer and pin; or download it as an image, with your own title.
+            <strong>Hand it out.</strong> “Copy the lesson link” and share it however you like. The class sees one stop at a time,
+            with your task, and moves on with Next. Very long lessons also save as a small lesson file.
           </li>
         </ol>
       </section>
 
       <section>
-        <h2>The layers</h2>
+        <h2>What a stop can show</h2>
         <ul>
           <li><strong>Steepness:</strong> roads and paths coloured by how steep they are, anywhere, from golden yellow (3–6 %) to dark red (over 15 %),
             measured on the terrain over 60 m at a time. The terrain data has points 10–30 m apart, so it’s an estimate: short ramps and stairs can be missed, and bridges are left out.</li>
@@ -70,7 +70,7 @@
           <li><strong>Public transport:</strong> trams, buses, trains and ferries moving through the square as your city’s timetable has them,
             with the trips per hour and a replay of the day. Find your city’s timetable in the panel (from the Mobility Database), or load a GTFS file from your transit operator.
             The timetable is the plan, not live: delays and cancellations don’t show.</li>
-          <li><strong>Homes and Income:</strong> the buildings coloured by what homes cost or what people earn in the area they stand in.
+          <li><strong>Homes and Income:</strong> (a stop shows these only if the class loads the same data: the link never carries a file) the buildings coloured by what homes cost or what people earn in the area they stand in.
             The panel lists the open sources known for your place (Germany’s 2022 census rents, CBS for the Netherlands, the US census via Census Reporter);
             any GeoJSON or CSV file with values per area works too. Five colours each hold a fifth of the areas in the square.
             Single points, such as sales, show only as medians of 100 m squares with at least five.</li>
@@ -92,7 +92,12 @@
       <section>
         <h2>Privacy</h2>
         <ul>
-          <li>No account, no cookies, no analytics. Your Place · Data has no server of its own: the app runs in your browser.</li>
+          <li>No account, no cookies. 3D Teaching has no server of its own: the app runs in your browser.</li>
+          <li>We count, per day, how many browsers visit (new or returning), how many lessons are made and opened, and which ready-made lessons are started.
+            Only these numbers are kept, on a database at Supabase in the EU; no address, no place, no lesson content and nothing that identifies you.
+            To tell a new visit from a returning one, your browser keeps one note in its own storage: the day of your last visit.</li>
+          <li>A lesson link holds the lesson itself (titles, tasks and views), packed into the part after the “#”, which browsers never send to a server.
+            Whoever has the link can read the lesson. Lessons you build stay on your device until you copy a link or save a file.</li>
           <li>What you type in the search box goes from your browser to the address search services
             <a href="https://photon.komoot.io/">Photon</a> (by komoot) and, if needed,
             <a href="https://nominatim.openstreetmap.org/">Nominatim</a> (OpenStreetMap), which return its coordinates.</li>
@@ -127,7 +132,7 @@
         <h3>Can I share what I make?</h3>
         <p>
           Yes. Credit the data where you show it: “© OpenStreetMap contributors” for the map, and the layer’s source as the panel names it.
-          Downloaded images carry the credits already.
+          Downloaded images carry the credits already. Lessons you build are yours.
         </p>
       </section>
 
@@ -149,14 +154,15 @@
             read from the <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/">Sentinel-2 archive on AWS Open Data</a>, kept by Element 84</li>
         </ul>
         <p>
-          Your Place · Data is open source under the MIT licence:
-          <a href="https://github.com/yourplace3d/3d-city/tree/v2">github.com/yourplace3d/3d-city</a> (branch v2). Ideas and bug reports are welcome there.
+          3D Teaching is open source under the MIT licence:
+          <a href="https://github.com/yourplace3d/geography-lesson">github.com/yourplace3d/geography-lesson</a>. Ideas and bug reports are welcome there,
+          or by email to <a href="mailto:yourplace3d@gmail.com">yourplace3d@gmail.com</a>.
         </p>
       </section>
     </main>
 
     <footer class="foot">
-      <a href="../">Open Your Place · Data</a> · <a href="https://github.com/yourplace3d/3d-city/tree/v2">Source code</a> · © OpenStreetMap contributors
+      <a href="../">3D Teaching</a> · <a href="../app/">Open the app</a> · <a href="https://github.com/yourplace3d/geography-lesson">Source code</a> · © OpenStreetMap contributors
     </footer>
   </body>
 </html>

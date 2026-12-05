@@ -1,5 +1,5 @@
 /**
- * The satellite image of Your Place · Data: the last picture from space with no clouds over the
+ * The satellite image of 3D Teaching: the last picture from space with no clouds over the
  * square, laid on the model's ground, and a way back through the years. Not one of the data
  * layers: like a route, it stays on with whichever layer is picked, underneath it.
  *
@@ -179,6 +179,21 @@ export class SatelliteController {
   show(): void {
     this.want = { date: null };
     void this.find(-1, this.today());
+  }
+
+  /**
+   * Show the last confirmed image and give its name once it is on (for a ready-made lesson's stop);
+   * null if there is none, the search fails, or it takes longer than `timeoutMs`.
+   */
+  async latest(timeoutMs = 25000): Promise<string | null> {
+    if (!this.place) return null;
+    this.show();
+    const until = Date.now() + timeoutMs;
+    while (this.view !== 'shown' && this.view !== 'none' && this.view !== 'error') {
+      if (Date.now() > until) return null;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return this.view === 'shown' ? (this.shown?.scene.id ?? null) : null;
   }
 
   /** The confirmed image before (-1) or after (1) the one shown. */

@@ -7,7 +7,7 @@ export const de: Messages = {
   language: 'Sprache',
   canvasLabel: '3D-Modell des gewählten Gebiets. Pfeiltasten drehen und neigen, Plus und Minus zoomen, N richtet nach Norden aus, 0 setzt die Ansicht zurück.',
   unsupportedTitle: 'Dieser Browser kann das 3D-Modell nicht anzeigen',
-  unsupportedText: 'Your Place · Data braucht WebGL 2. Versuch es mit einer aktuellen Version von Safari, Chrome, Firefox oder Edge, oder schalte die Hardwarebeschleunigung in den Browser-Einstellungen ein.',
+  unsupportedText: '3D Teaching braucht WebGL 2. Versuch es mit einer aktuellen Version von Safari, Chrome, Firefox oder Edge, oder schalte die Hardwarebeschleunigung in den Browser-Einstellungen ein.',
 
   // Suche
   searchPlaceholder: 'Adresse oder Ort suchen',
@@ -174,9 +174,9 @@ export const de: Messages = {
   profileAt: (km, m, pct) => `km ${km} · ${m} m · ${pct} %`,
   profileLabel: (summary) => `Höhenprofil des Abschnitts: ${summary}.`,
 
-  // Your Place · Data: die Daten-App
-  dataHomeTitle: 'Your Place · Data · offene Daten über deine Stadt in 3D',
-  dataDocTitle: (place) => `${place} · Your Place Data`,
+  // 3D Teaching: Texte, die aus der Daten-App stammen
+  dataHomeTitle: '3D Teaching · Erdkundestunden am 3D-Modell bauen',
+  dataDocTitle: (place) => `${place} · 3D Teaching`,
   dataWelcomeTitle: 'Deine Stadt in Daten',
   dataWelcomeLede: 'Offene Daten über eine Stadt auf einem 3D-Modell: wie steil ihre Straßen sind, wie viel Verkehr dort ist, wie ihre Bahnen und Busse fahren, was Wohnen kostet und was Menschen verdienen. Such einen Ort und wähle dann eine Ebene.',
   dataLayer: 'Datenebene',
@@ -423,4 +423,47 @@ export const de: Messages = {
   lessonBadFile: 'Das ist keine Stunden-Datei.',
   lessonReplace: 'Die Stunde ersetzen, die du auf diesem Gerät gerade baust?',
   lessonClearAsk: 'Alle Stationen entfernen und eine neue Stunde beginnen?',
+  lessonDeviceData: 'Die Daten dieser Ebene sind nur auf deinem Gerät geladen und stehen nicht im Link: Die Klasse sieht diese Station ohne sie, außer sie lädt dieselben Daten selbst.',
+
+  // 3D Teaching: Startbildschirm der App und fertige Stunden
+  appWelcomeTitle: 'Baue eine Erdkundestunde an einem 3D-Modell',
+  appWelcomeLede: 'Such oben einen Ort, stell eine Ansicht ein und füge sie als Station mit einer Aufgabe hinzu. Die Stationen der Reihe nach sind deine Stunde: ein Link für die Klasse, auf jedem Gerät.',
+  appWelcomeShow: 'Was das Modell zeigen kann',
+  readyTitle: 'Fertige Stunden',
+  readyLede: 'Wähle eine aus und such dann deinen eigenen Ort: Die Stunde passt sich ihm an, und du kannst jede Station ändern.',
+  readyUse: 'Mit meinem Ort verwenden',
+  readySearch: (title) => `„${title}“: Such deinen Ort oder eine Adresse darin, dann wird die Stunde für diesen Ort gemacht.`,
+  readyDoesNotFit: (title, reason) => `„${title}“ passt nicht zu diesem Ort: ${reason} Such einen anderen Ort.`,
+  readyNeeds: (measure, min, max, value) =>
+    measure === 'buildings'
+      ? `Im Ausschnitt stehen ${Math.round(value)} Gebäude, die Stunde braucht mindestens ${min}. Such den Ort selbst, seine Mitte oder eine Adresse darin.`
+      : measure === 'relief'
+        ? `Höchster und tiefster Punkt liegen ${Math.round(value)} m auseinander, die Stunde braucht mindestens ${min} m.`
+        : min != null
+          ? `${Math.round(value * 100)} % des Ausschnitts sind Meer, die Stunde braucht mindestens ${Math.round(min * 100)} %.`
+          : `${Math.round(value * 100)} % des Ausschnitts sind Meer, die Stunde erlaubt höchstens ${Math.round((max ?? 0) * 100)} %.`,
+  readyMade: (n) => `Deine Stunde ist fertig: ${n} Stationen für diesen Ort. Ändere, was du willst, und kopiere dann den Link für die Klasse.`,
+
+  // 3D Teaching: die Startseite
+  landPageTitle: '3D Teaching · Erdkundestunden am 3D-Modell jedes Ortes',
+  landOpenApp: 'App öffnen',
+  landEyebrow: 'Erdkunde in 3D',
+  landTitle: 'Jeder Ort als 3D-Modell. Deine Stunde in einem Link.',
+  landLede: 'Such eine Stadt, ein Tal oder eine Küste und sieh sie als 3D-Modell, mit echtem Gelände und jedem kartierten Gebäude. Stell Ansichten ein, gib jeder eine Aufgabe und der Klasse einen einzigen Link. Er öffnet sich auf jedem Handy, Tablet oder Computer, ohne Konto.',
+  landBuild: 'Stunde bauen',
+  landReadyLede: 'Wähle eine aus und such deinen eigenen Ort: Die Stunde wird für ihn gemacht, nachdem geprüft ist, dass der Ort zum Thema passt. Jede Station kannst du ändern.',
+  landStepsTitle: 'So geht’s',
+  landStep1: 'Ort wählen.',
+  landStep1Text: 'Jede Adresse, jedes Dorf, jede Stadt der Welt, als Ausschnitt von 300 m bis 4 km.',
+  landStep2: 'Stationen sammeln.',
+  landStep2Text: 'Drehen, kippen, zoomen; Höhenlinien, höhere Berge, steile Straßen oder das Satellitenbild einschalten; dann die Ansicht als Station hinzufügen und eine Aufgabe dazu schreiben.',
+  landStep3: 'Einen Link teilen.',
+  landStep3Text: 'Die Klasse sieht eine Station nach der anderen mit deiner Aufgabe und geht mit „Weiter“ voran. Lange Stunden lassen sich auch als kleine Datei speichern.',
+  landClassTitle: 'Gemacht fürs Klassenzimmer',
+  landFact1: 'Kostenlos, ohne Konto, ohne App-Installation: Es läuft im Browser.',
+  landFact2: 'Läuft auf Tablets und Handys, an der Tafel und zu Hause.',
+  landFact3: 'Stunden bleiben auf deinem Gerät, bis du sie teilst. Wir zählen nur Besuche und Stunden, nie wer oder wo.',
+  landFact4: 'Wer eine Stunde bekommt, kann sie ändern und die eigene Fassung weitergeben.',
+  landAbout: 'So funktioniert’s, Datenschutz und Datenquellen',
+  landSource: 'Quellcode',
 };

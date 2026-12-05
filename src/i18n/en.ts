@@ -11,7 +11,7 @@ export const en = {
   language: 'Language',
   canvasLabel: '3D model of the selected area. Arrow keys orbit and tilt, plus and minus zoom, N faces north, 0 resets the view.',
   unsupportedTitle: 'This browser can’t show the 3D model',
-  unsupportedText: 'Your Place · Data needs WebGL 2. Try a current version of Safari, Chrome, Firefox or Edge, or turn on hardware acceleration in your browser settings.',
+  unsupportedText: '3D Teaching needs WebGL 2. Try a current version of Safari, Chrome, Firefox or Edge, or turn on hardware acceleration in your browser settings.',
 
   // search
   searchPlaceholder: 'Search an address or place',
@@ -179,9 +179,9 @@ export const en = {
   profileAt: (km: string, m: string, pct: string) => `km ${km} · ${m} m · ${pct}%`,
   profileLabel: (summary: string) => `Height profile of the stretch: ${summary}.`,
 
-  // Your Place · Data: the data app
-  dataHomeTitle: 'Your Place · Data · open data about your city in 3D',
-  dataDocTitle: (place: string) => `${place} · Your Place Data`,
+  // 3D Teaching: texts that came with the data app
+  dataHomeTitle: '3D Teaching · build a geography lesson on a 3D model',
+  dataDocTitle: (place: string) => `${place} · 3D Teaching`,
   dataWelcomeTitle: 'Your city, through data',
   dataWelcomeLede: 'Open data about a city on a 3D model: how steep its streets are, how busy, how its trams and buses run, what homes cost and what people earn. Search a place, then pick a layer.',
   dataLayer: 'Data layer',
@@ -431,6 +431,49 @@ export const en = {
   lessonBadFile: 'This is not a lesson file.',
   lessonReplace: 'Replace the lesson you are building on this device?',
   lessonClearAsk: 'Remove all stops and start a new lesson?',
+  lessonDeviceData: 'This layer’s data was loaded on your device and is not in the link: the class sees this stop without it, unless they load the same data themselves.',
+
+  // 3D Teaching: the app's start screen and ready-made lessons
+  appWelcomeTitle: 'Build a geography lesson on a 3D model',
+  appWelcomeLede: 'Search a place above, set up a view, and add it as a stop with a task. The stops in order are your lesson: one link for the class, on any device.',
+  appWelcomeShow: 'What the model can show',
+  readyTitle: 'Ready-made lessons',
+  readyLede: 'Pick one, then search your own place: the lesson adapts to it, and you can change every stop.',
+  readyUse: 'Use with my place',
+  readySearch: (title: string) => `“${title}”: search your town or an address in it, and the lesson is made for that place.`,
+  readyDoesNotFit: (title: string, reason: string) => `“${title}” doesn’t fit this place: ${reason} Search another place.`,
+  readyNeeds: (measure: string, min: number | null, max: number | null, value: number) =>
+    measure === 'buildings'
+      ? `the square has ${Math.round(value)} buildings, and the lesson needs at least ${min}. Search the town itself, its centre or an address in it.`
+      : measure === 'relief'
+        ? `its highest and lowest points are ${Math.round(value)} m apart, and the lesson needs at least ${min} m.`
+        : min != null
+          ? `${Math.round(value * 100)}% of the square is sea, and the lesson needs at least ${Math.round(min * 100)}%.`
+          : `${Math.round(value * 100)}% of the square is sea, and the lesson allows at most ${Math.round((max ?? 0) * 100)}%.`,
+  readyMade: (n: number) => `Your lesson is ready: ${n} stops for this place. Change any stop, then copy the link for the class.`,
+
+  // 3D Teaching: the landing page
+  landPageTitle: '3D Teaching · geography lessons on a 3D model of any place',
+  landOpenApp: 'Open the app',
+  landEyebrow: 'Geography lessons in 3D',
+  landTitle: 'Any place as a 3D model. Your lesson in one link.',
+  landLede: 'Search a town, a valley or a coast and see it as a 3D model with its real terrain and every mapped building. Set up views, add a task to each, and hand the class one link. It opens on any phone, tablet or computer, with no account.',
+  landBuild: 'Build a lesson',
+  landReadyLede: 'Pick one and search your own place: the lesson is made for it, after a check that the place fits the topic. You can change every stop.',
+  landStepsTitle: 'How it works',
+  landStep1: 'Pick a place.',
+  landStep1Text: 'Any address, village or town in the world, as a square from 300 m to 4 km.',
+  landStep2: 'Collect stops.',
+  landStep2Text: 'Turn, tilt and zoom; switch on contour lines, taller hills, steep streets or the satellite image; then add the view as a stop and write a task for it.',
+  landStep3: 'Share one link.',
+  landStep3Text: 'The class sees one stop at a time with your task and moves on with Next. Long lessons also save as a small file.',
+  landClassTitle: 'Made for the classroom',
+  landFact1: 'Free, no account, no app to install: it runs in the browser.',
+  landFact2: 'Works on tablets and phones, on the board and at home.',
+  landFact3: 'Lessons stay on your device until you share them. We only count visits and lessons, never who or where.',
+  landFact4: 'Whoever gets a lesson can change it and pass on their own version.',
+  landAbout: 'How it works, privacy and data sources',
+  landSource: 'Source code',
 };
 
 export type Messages = typeof en;

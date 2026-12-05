@@ -1,5 +1,5 @@
 /**
- * The Traffic layer of Your Place · Data: how many cars or bikes the City of Hamburg's counting
+ * The Traffic layer of 3D Teaching: how many cars or bikes the City of Hamburg's counting
  * points counted in each of the last 24 hours, as red streets that rise with the traffic on the
  * model and as a bar chart of the day in the panel. Each count spreads along the streets around
  * its point (the slider sets how far); pick an hour in the chart (or replay the day) and the

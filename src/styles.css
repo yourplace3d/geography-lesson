@@ -1449,7 +1449,7 @@ input[type='range'] {
   text-align: center;
 }
 
-/* ------------------------------------------------------------------ Your Place · Data, and the way between the apps */
+/* ------------------------------------------------------------------ the app and its pages */
 
 a.fab {
   color: var(--text);
@@ -2295,4 +2295,74 @@ a.fab {
 
 #lesson-open {
   margin-top: 8px;
+}
+
+/* a lesson playing on a wide screen: the card stands beside the panel, not over the place's name */
+@media (min-width: 880px) {
+  .app[data-lesson='play'] .topbar {
+    left: calc(var(--gutter) + 340px + 12px);
+    width: min(440px, calc(100vw - 340px - 2 * var(--gutter) - 12px - 64px));
+  }
+}
+
+/* the app's start screen: open a lesson, and the ready-made lessons */
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.welcome-sub {
+  margin: 26px 0 0;
+  font-size: 17px;
+}
+
+.ready {
+  margin-top: 22px;
+}
+
+.ready h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.ready-lede {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.ready-list {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ready-item {
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-solid);
+}
+
+.ready-item h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.ready-item p {
+  margin: 4px 0 0;
+}
+
+.ready-item .ready-basis {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ready-item .btn {
+  margin-top: 10px;
 }

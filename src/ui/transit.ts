@@ -1,5 +1,5 @@
 /**
- * The Public transport layer of Your Place · Data: trams, buses, trains and ferries moving
+ * The Public transport layer of 3D Teaching: trams, buses, trains and ferries moving
  * through the square as a timetable (GTFS) has them. The user loads their city's timetable file
  * (or tries Freiburg's, which we host); it is read in the browser, in a worker, and never
  * uploaded. The panel is the Traffic layer's: a bar chart of the day (trips into the square per

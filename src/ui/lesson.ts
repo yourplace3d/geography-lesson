@@ -7,6 +7,7 @@
  */
 
 import { t } from '../i18n';
+import { count } from '../count';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
 
 export interface LessonHost {
@@ -20,6 +21,8 @@ export interface LessonHost {
   save(blob: Blob, name: string): void;
   /** playing started or stopped: the page shows or hides what a class doesn't need */
   playing(on: boolean): void;
+  /** the view shows data loaded on this device (a timetable, values per area), which a link can't carry */
+  deviceData(): boolean;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -71,6 +74,22 @@ export class LessonController {
       return false;
     }
     this.start(lesson, link.code, link.index);
+    count('opened');
+    return true;
+  }
+
+  /** Make this the lesson being built (a ready-made one), asking first if it would replace another. */
+  replace(lesson: Lesson): boolean {
+    if (this.play) {
+      this.play = null;
+      $('lesson-bar').hidden = true;
+      this.host.playing(false);
+    }
+    if (this.draft.stops.length && JSON.stringify(this.draft) !== JSON.stringify(lesson) && !window.confirm(t.lessonReplace)) return false;
+    this.draft = lesson;
+    this.editing = null;
+    this.changed();
+    this.host.show(lesson.stops[0].view);
     return true;
   }
 
@@ -136,6 +155,7 @@ export class LessonController {
     });
     const file = $<HTMLInputElement>('lesson-file');
     $('lesson-open').addEventListener('click', () => file.click());
+    $('welcome-open')?.addEventListener('click', () => file.click());
     file.addEventListener('change', () => {
       const f = file.files?.[0];
       file.value = '';
@@ -154,6 +174,7 @@ export class LessonController {
     this.draft = { ...this.draft, stops: [...this.draft.stops, stop] };
     this.editing = this.draft.stops.length - 1;
     this.changed();
+    if (this.host.deviceData()) this.note(t.lessonDeviceData);
     $('lesson-stops').querySelector<HTMLInputElement>('.lesson-edit-title')?.focus();
   }
 
@@ -209,6 +230,7 @@ export class LessonController {
     try {
       await navigator.clipboard.writeText(url);
       this.note(t.lessonCopied + long);
+      count('made', 'link');
     } catch {
       // no clipboard (an old browser, or no permission): show the link to copy by hand
       const out = $<HTMLInputElement>('lesson-link');
@@ -216,12 +238,14 @@ export class LessonController {
       out.hidden = false;
       out.select();
       this.note(t.lessonCopyByHand + long);
+      count('made', 'link');
     }
   }
 
   private saveFile(): void {
     const name = (this.draft.title || t.lessonTitle).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'lesson';
     this.host.save(new Blob([lessonFile(this.draft)], { type: 'application/json' }), `${name}.lesson.json`);
+    count('made', 'file');
   }
 
   private async openFile(file: File): Promise<void> {

@@ -39,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then where=(--target "$GITHUB_SHA"); else where=(--verify-tag); fi
-          gh release create "v$VERSION" --title "Your Place v$VERSION" --notes-file notes.md "${where[@]}"
+          gh release create "v$VERSION" --title "3D Teaching v$VERSION" --notes-file notes.md "${where[@]}"

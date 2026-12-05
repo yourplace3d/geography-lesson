@@ -1,5 +1,5 @@
 /**
- * The Homes and Income layers of Your Place · Data: the buildings coloured by what homes cost, or
+ * The Homes and Income layers of 3D Teaching: the buildings coloured by what homes cost, or
  * what people earn, in the area they stand in. People bring the data themselves, as with
  * timetables: the panel lists the open sources we know for the place (some load in one tap, the
  * others link to their download), and any GeoJSON or CSV with values per area works too. The file

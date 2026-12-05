@@ -1,5 +1,5 @@
 /**
- * The route layer of Your Place · Data: load a GPX or TCX file (or a route from a share link),
+ * The route layer of 3D Teaching: load a GPX or TCX file (or a route from a share link),
  * pick the stretch the model shows, replay it, see its height profile, hide its ends, remove it.
  * Shown while it is the chosen data layer; the route stays loaded when another one is picked.
  *

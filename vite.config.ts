@@ -2,13 +2,13 @@ import { defineConfig, type Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
 
 /** Where the site is published. Set SITE_URL (or change the default) when it moves to its own domain. */
-const SITE_URL = (process.env.SITE_URL || 'https://yourplace3d.github.io/3dcitydata/').replace(/\/?$/, '/');
-const PAGES = ['', 'about/'];
+const SITE_URL = (process.env.SITE_URL || 'https://mindmacher.com/A.I.teaching-3D/').replace(/\/?$/, '/');
+const PAGES = ['', 'app/', 'about/'];
 
 /** Fills %SITE_URL% in the pages (canonical and preview links must be absolute) and writes sitemap.xml and robots.txt. */
 function site(): Plugin {
   return {
-    name: 'your-place-site',
+    name: 'teaching-site',
     transformIndexHtml: {
       order: 'pre',
       handler: (html) => html.replaceAll('%SITE_URL%', SITE_URL),
@@ -36,7 +36,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       input: {
-        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        landing: fileURLToPath(new URL('./index.html', import.meta.url)),
+        main: fileURLToPath(new URL('./app/index.html', import.meta.url)),
         about: fileURLToPath(new URL('./about/index.html', import.meta.url)),
       },
     },

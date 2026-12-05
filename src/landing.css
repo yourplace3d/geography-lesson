@@ -1,0 +1,76 @@
+/* The landing page: about.css, plus the hero buttons, the ready-made lessons and the footer's language picker. */
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.landing button.btn {
+  font: inherit;
+  cursor: pointer;
+}
+
+.land-note {
+  margin-top: 10px;
+  color: var(--accent-text);
+}
+
+.ready-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ready-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.ready-card h3 {
+  margin: 0;
+}
+
+.ready-card p {
+  margin: 0;
+}
+
+.ready-card .btn {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.ready-basis {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.facts li + li {
+  margin-top: 6px;
+}
+
+.foot .lang {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.foot select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px 6px;
+}

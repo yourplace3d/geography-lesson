@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Your Place's icon, with a route climbing the hill in the steepness colours: Your Place · Data -->
+  <!-- The icon of 3D Teaching: a hill with a route climbing it in the steepness colours -->
   <defs>
     <linearGradient id="steep" x1="10" y1="0" x2="50" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#cd9a0a"/>

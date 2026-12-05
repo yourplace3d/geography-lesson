@@ -1,5 +1,5 @@
 /**
- * End-to-end checks for the Homes and Income layers of Your Place · Data, run by smoke.mjs: the
+ * End-to-end checks for the Homes and Income layers of 3D Teaching, run by smoke.mjs: the
  * examples from the start page (Freiburg's census rents, Amsterdam's incomes, the files we host),
  * a place with no source known, CBS's figures in one tap (answered from made-up neighbourhoods),
  * the census's ZIP loaded as it comes in Stuttgart (where the made-up world has buildings), taps

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: 3D Teaching
+
+- The app is now **3D Teaching**: geography lessons on a 3D model of any place. New name, title, link preview and install name; meant for mindmacher.com/A.I.teaching-3D.
+- A landing page in front: what it is, the ready-made lessons, "Build a lesson" and "Open a lesson file" (a file opened there plays straight away). The app itself moved to `/app/`; a lesson or view link that lands on the landing page is passed on to it.
+- The app's start screen is about lessons: open a lesson file, the ready-made lessons, then what the model can show.
+- Ready-made lessons: pick one, search your place, and the lesson is made for it, after a check that the place fits (a town lesson needs a town). The first: "Our town in 3D" (Unser Ort in 3D), seven stops from orientation and the map view through relief, steep streets, water and green and land use on the satellite image to the town in its region, in German and English.
+- Counting, numbers only: visits, lessons made and opened, ready-made lessons used, per day. The about page says what is counted.
+- Fixed: on a wide screen the playing lesson's card covered the place's name in the panel; it now stands beside the panel.
+- Adding a stop on Public transport, Homes or Income now says that the class sees it without data loaded on this device.
+
 ## Unreleased (1.0)
 
 - Your Place · Data stands on its own: its own address, start page, title, link preview and install icon, and nothing to print. Open data about a city on a 3D model, one layer at a time, so the model doesn't get crowded. Share a view as a link (a shared view invites people to look at their own city) or download it as an image with your own title and the data's credits.

@@ -1,18 +1,48 @@
-# Your Place · Data
+# 3D Teaching
 
-**Open data about your city on a 3D model: how steep its streets are, how busy, how its trams and buses
-run, what homes cost and what people earn. Search any place, pick a layer. Free, no account, works on
-your phone.**
+**Geography lessons on a 3D model of any place. A teacher collects views of the model as stops, writes a
+task for each, and gives the class one link. Ready-made lessons adapt to the teacher's own place. Free,
+no account, works on a tablet.**
 
-**[Open Your Place · Data →](https://yourplace3d.github.io/3dcitydata/)** · [How it works](https://yourplace3d.github.io/3dcitydata/about/) · [Changelog](CHANGELOG.md)
+**[Open 3D Teaching →](https://mindmacher.com/A.I.teaching-3D/)** · [The app](https://mindmacher.com/A.I.teaching-3D/app/) · [How it works](https://mindmacher.com/A.I.teaching-3D/about/) · [Changelog](CHANGELOG.md)
 
-<p>
-  <img src="public/screenshot.jpg" alt="Freiburg as a 3D model, its buildings coloured by the rent per m² of the 100 m square they stand in, with the panel showing the legend" width="100%" />
-</p>
+(Not live yet: see “Where it's published” below.)
 
-A standalone app on this branch (`v2`). The `main` branch of this repository is a different app,
-[Your Place](https://yourplace3d.github.io/3d-city/) (a 3D model of any address, as a poster or a 3D
-print), and stays as it is: `v2` is never merged into it. Your Place · Data has no 3D print.
+## The pages
+
+- `/` (`index.html`, `src/landing.ts`): the landing page. What it is, the ready-made lessons (each opens
+  the app at `app/#tpl=<id>`), and “Open a lesson file”, which turns the file into a lesson link. A lesson
+  or view link that lands here is passed on to the app.
+- `/app/` (`app/index.html`, `src/main.ts`): the app, with the lesson builder and player in its panel.
+- `/about/`: how it works, privacy and data sources.
+
+## Lessons
+
+A lesson is a title and up to 24 stops; a stop is a saved view (place, size, layer, camera, pin,
+satellite picture) with a title and a task. It travels in the link, after the `#` (`#ls=<code>&s=<stop>`),
+as compact JSON, deflated where the browser can, in base64url; the same JSON, readable, is the lesson file
+(`src/lesson.ts`). The lesson being built stays on the device (`localStorage`).
+
+**Ready-made lessons** (`src/templates.ts`, `src/ui/ready.ts`): stops set up for “your place”, with
+texts in German and English (other languages get the English ones). Each says what a place needs, measured
+from its model: enough buildings for a town lesson, enough height difference for a mountain one, a share
+of sea for a coast one. A place that fits becomes the lesson being built; one that doesn't is refused with
+the reason. The first is “Our town in 3D” (seven stops: orientation, map view, relief and contour lines,
+steep streets, water and green, land use on the satellite image, the town in its region), after the
+geography education standards' local-area topics.
+
+A stop on Public transport, Homes or Income shows its data only if the class loads the same data: the link
+never carries a file, and the builder says so when such a stop is added.
+
+## Counting
+
+Per day, counts only (`src/count.ts`): visits (`new`: a browser seen for the first time; `back`: the
+first visit of a day by one seen before; detail `landing`, `app` or `lesson`), lessons `made` (`link` or
+`file`), lessons `opened` from a link, and `ready`-made lessons used (by id). Each is a call to the
+database function `count_teach(kind, detail)` on Supabase, which only accepts those words and adds 1 to
+that day's row in `teach_counts`; browsers can't read the table. The browser keeps one note, the day of
+its last visit (`tl:seen`), to tell new from returning. Nothing is counted on local addresses or in a
+browser driven by a program (the tests).
 
 ## The layers
 
@@ -105,12 +135,11 @@ npm run e2e        # build + headless-browser test (needs Playwright), screensho
 It is a static TypeScript app on three.js with no server and no API keys: the browser fetches map
 tiles, terrain and address search straight from free public services.
 
-**Where it's published.** The built files (`dist/`) go to the `main` branch of
-[yourplace3d/3dcitydata](https://github.com/yourplace3d/3dcitydata), whose GitHub Pages serve them at
-`https://yourplace3d.github.io/3dcitydata/`. That address is `SITE_URL` in `vite.config.ts` (or the
-`SITE_URL` environment variable in the build), so canonical links, preview images and the sitemap use it;
-change it when the app moves. `tools/og/render.mjs` renders the link preview (`public/og.jpg`) and the
-about page's screenshot from the build, `tools/video/data.mjs` a video of the layers.
+**Where it's published.** Meant for `https://mindmacher.com/A.I.teaching-3D/`, which is `SITE_URL` in
+`vite.config.ts` (or the `SITE_URL` environment variable in the build), so canonical links, preview images
+and the sitemap use it. All paths are relative, so the build works under any address.
+`.github/workflows/pages.yml` tests and builds on every push to `main`; it publishes to this repository's
+GitHub Pages only when started by hand. Nothing is live yet.
 
 ## How it works
 
@@ -218,7 +247,7 @@ Design notes:
 
 ## Privacy
 
-No account, no cookies, no analytics, no server of its own. What you type in the search box goes from
+No account, no cookies, no server of its own. Visits and lessons are counted per day, numbers only (see “Counting”). A lesson link holds the lesson itself, after the `#`, which browsers never send to a server. What you type in the search box goes from
 your browser to Photon or Nominatim; share links hold only coordinates and the view; map data you
 loaded is cached on your device. A route file is read in your browser and never uploaded or stored, and
 no search service is asked where it runs; a share link includes the route only if you tick that, and then
@@ -259,7 +288,7 @@ the picture shown, nothing else.
 
 `npm test` covers projection, terrain decoding/resampling, polygon clipping and ring assembly,
 OSM parsing (multipolygons, courtyards, building parts, clipping), the height rule, the sea fill,
-building-mesh winding and exaggeration, URL state, the page (no print, no link to another app), routes (GPX and TCX parsing, distances, the stretch that fits
+building-mesh winding and exaggeration, URL state, the pages, lessons (the link code, the file, damaged input), ready-made lessons (the place check, the stops made for a place), counting (new and returning visits, no counting on local addresses), routes (GPX and TCX parsing, distances, the stretch that fits
 the model, hiding the ends, the replay clock, the share-link code), steepness (grades over a window,
 classes, bridges, climbs, height totals, the profile), and traffic counts (the request, parsing, the last
 24 hours, adding up both directions of a road, the chart's scale), and timetables (ZIP reading, CSV with

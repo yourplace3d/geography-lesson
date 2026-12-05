@@ -7,7 +7,7 @@ export const es: Messages = {
   language: 'Idioma',
   canvasLabel: 'Maqueta 3D del área elegida. Las flechas giran e inclinan, más y menos hacen zoom, N orienta al norte, 0 vuelve a la vista inicial.',
   unsupportedTitle: 'Este navegador no puede mostrar la maqueta 3D',
-  unsupportedText: 'Your Place · Data necesita WebGL 2. Prueba una versión actual de Safari, Chrome, Firefox o Edge, o activa la aceleración por hardware en la configuración del navegador.',
+  unsupportedText: '3D Teaching necesita WebGL 2. Prueba una versión actual de Safari, Chrome, Firefox o Edge, o activa la aceleración por hardware en la configuración del navegador.',
 
   // búsqueda
   searchPlaceholder: 'Busca una dirección o un lugar',
@@ -174,9 +174,9 @@ export const es: Messages = {
   profileAt: (km, m, pct) => `km ${km} · ${m} m · ${pct} %`,
   profileLabel: (summary) => `Perfil de altura del tramo: ${summary}.`,
 
-  // Your Place · Data: la app de datos
-  dataHomeTitle: 'Your Place · Data · datos abiertos de tu ciudad en 3D',
-  dataDocTitle: (place) => `${place} · Your Place Data`,
+  // 3D Teaching: textos que vienen de la app de datos
+  dataHomeTitle: '3D Teaching · arma una clase de geografía sobre un modelo 3D',
+  dataDocTitle: (place) => `${place} · 3D Teaching`,
   dataWelcomeTitle: 'Tu ciudad, a través de los datos',
   dataWelcomeLede: 'Datos abiertos sobre una ciudad en un modelo 3D: qué tan empinadas son sus calles, cuánto tráfico hay, cómo circulan sus tranvías y autobuses, cuánto cuesta la vivienda y cuánto gana la gente. Busca un lugar y luego elige una capa.',
   dataLayer: 'Capa de datos',
@@ -423,4 +423,47 @@ export const es: Messages = {
   lessonBadFile: 'Esto no es un archivo de clase.',
   lessonReplace: '¿Reemplazar la clase que estás armando en este dispositivo?',
   lessonClearAsk: '¿Quitar todas las paradas y empezar una clase nueva?',
+  lessonDeviceData: 'Los datos de esta capa se cargaron en tu dispositivo y no van en el enlace: la clase verá esta parada sin ellos, salvo que carguen los mismos datos.',
+
+  // 3D Teaching: la pantalla de inicio y las clases listas
+  appWelcomeTitle: 'Arma una clase de geografía sobre un modelo 3D',
+  appWelcomeLede: 'Busca un lugar arriba, prepara una vista y agrégala como parada con una tarea. Las paradas en orden son tu clase: un enlace para el grupo, en cualquier dispositivo.',
+  appWelcomeShow: 'Lo que puede mostrar el modelo',
+  readyTitle: 'Clases listas',
+  readyLede: 'Elige una y busca tu propio lugar: la clase se adapta a él, y puedes cambiar cada parada.',
+  readyUse: 'Usar con mi lugar',
+  readySearch: (title) => `“${title}”: busca tu ciudad o una dirección en ella y la clase se arma para ese lugar.`,
+  readyDoesNotFit: (title, reason) => `“${title}” no encaja con este lugar: ${reason} Busca otro lugar.`,
+  readyNeeds: (measure, min, max, value) =>
+    measure === 'buildings'
+      ? `el cuadro tiene ${Math.round(value)} edificios y la clase necesita al menos ${min}. Busca la ciudad, su centro o una dirección en ella.`
+      : measure === 'relief'
+        ? `sus puntos más alto y más bajo están a ${Math.round(value)} m, y la clase necesita al menos ${min} m.`
+        : min != null
+          ? `el ${Math.round(value * 100)} % del cuadro es mar, y la clase necesita al menos el ${Math.round(min * 100)} %.`
+          : `el ${Math.round(value * 100)} % del cuadro es mar, y la clase permite como mucho el ${Math.round((max ?? 0) * 100)} %.`,
+  readyMade: (n) => `Tu clase está lista: ${n} paradas para este lugar. Cambia lo que quieras y copia el enlace para el grupo.`,
+
+  // 3D Teaching: la página de inicio
+  landPageTitle: '3D Teaching · clases de geografía sobre un modelo 3D de cualquier lugar',
+  landOpenApp: 'Abrir la app',
+  landEyebrow: 'Geografía en 3D',
+  landTitle: 'Cualquier lugar en 3D. Tu clase en un enlace.',
+  landLede: 'Busca una ciudad, un valle o una costa y velo como modelo 3D, con su terreno real y cada edificio mapeado. Prepara vistas, agrega una tarea a cada una y da al grupo un solo enlace. Se abre en cualquier celular, tableta o computadora, sin cuenta.',
+  landBuild: 'Armar una clase',
+  landReadyLede: 'Elige una y busca tu propio lugar: la clase se arma para él, tras comprobar que el lugar encaja con el tema. Puedes cambiar cada parada.',
+  landStepsTitle: 'Cómo funciona',
+  landStep1: 'Elige un lugar.',
+  landStep1Text: 'Cualquier dirección, pueblo o ciudad del mundo, en un cuadro de 300 m a 4 km.',
+  landStep2: 'Junta paradas.',
+  landStep2Text: 'Gira, inclina y acerca; activa curvas de nivel, relieve exagerado, calles empinadas o la imagen satelital; luego agrega la vista como parada y escribe una tarea.',
+  landStep3: 'Comparte un enlace.',
+  landStep3Text: 'El grupo ve una parada a la vez con tu tarea y avanza con Siguiente. Las clases largas también se guardan como un archivo pequeño.',
+  landClassTitle: 'Hecho para el aula',
+  landFact1: 'Gratis, sin cuenta, sin instalar nada: funciona en el navegador.',
+  landFact2: 'Funciona en tabletas y celulares, en el pizarrón y en casa.',
+  landFact3: 'Las clases quedan en tu dispositivo hasta que las compartes. Solo contamos visitas y clases, nunca quién ni dónde.',
+  landFact4: 'Quien recibe una clase puede cambiarla y pasar su propia versión.',
+  landAbout: 'Cómo funciona, privacidad y fuentes de datos',
+  landSource: 'Código fuente',
 };

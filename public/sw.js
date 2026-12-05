@@ -1,10 +1,10 @@
-/* Your Place · Data service worker: caches the app shell so the PWA opens offline.
+/* 3D Teaching service worker: caches the app shell so the PWA opens offline.
    Map data (Overpass, terrain tiles, geocoding) always goes to the network;
    Overpass responses are cached separately in IndexedDB by the app. */
-const CACHE = 'your-place-data-shell-v1';
+const CACHE = '3d-teaching-shell-v1';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png'])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './app/', './manifest.webmanifest', './icon.svg', './icon-192.png'])));
   self.skipWaiting();
 });
 
@@ -19,7 +19,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   // network first for pages (fresh deploys), cache first for hashed assets.
-  // Each page is cached under its own URL (the app and the about page).
+  // Each page is cached under its own URL (the landing page, the app and the about page).
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html'))),
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match(new URL(req.url).pathname.includes('/app/') ? './app/' : './'))),
     );
     return;
   }

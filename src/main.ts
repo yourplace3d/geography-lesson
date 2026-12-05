@@ -9,6 +9,8 @@ import { BUILDING_COLOURS, HEIGHT_RAMP } from './scene/buildingsMesh';
 import { isWebGL2Available, Viewer } from './scene/viewer';
 import { readLessonHash } from './lesson';
 import { LessonController } from './ui/lesson';
+import { ReadyLessons, readTemplateHash } from './ui/ready';
+import { countVisit } from './count';
 import { clampSize, decodeState, encodeState, samePlace, type AreaSize, type BuildingStyle, type DataLayerId, type Layers, type TrafficKind, type ViewState } from './state';
 import { makePoster, posterFileName } from './ui/poster';
 import { setupSearch } from './ui/search';
@@ -74,6 +76,7 @@ const debug = {
   route: () => route?.debugInfo() ?? null,
   satellite: () => satellite?.debugInfo() ?? null,
   lesson: () => lesson?.debugInfo() ?? null,
+  ready: () => ready?.debugInfo() ?? null,
   steep: () => steep?.debugInfo() ?? null,
   traffic: () => traffic?.debugInfo() ?? null,
   transit: () => transit?.debugInfo() ?? null,
@@ -179,7 +182,7 @@ const transit: TransitController = new TransitController({
     describe();
     if (model) applyPin(model);
   },
-  demoUrl: './timetables/freiburg-2026.zip',
+  demoUrl: '../timetables/freiburg-2026.zip',
   say: (message, ms) => toast(message, ms),
 });
 
@@ -198,7 +201,7 @@ const makeAreas = (layer: AreaLayer): AreaController =>
       describe();
       if (model) applyPin(model);
     },
-    root: './',
+    root: '../',
     accent,
     pin: () => {
       const p = model?.pinInfo();
@@ -227,6 +230,43 @@ const lesson = new LessonController({
     }
     updateInsets();
   },
+  deviceData: () => state.data === 'transit' || state.data === 'homes' || state.data === 'income',
+});
+const ready = new ReadyLessons({
+  place: () => {
+    if (!model || !state.center || debug.stage !== 'ready') return null;
+    const s = model.stats();
+    return { center: state.center, size: state.size, stats: { buildings: s.buildings, minElev: s.minElev, maxElev: s.maxElev, seaShare: s.seaShare }, name: placeLabel || placeNear };
+  },
+  resize: (size) => setSize(size),
+  distance: (size) => (viewer.defaultCamera().distance * size) / (model?.sizeM ?? state.size),
+  satellite: () => satellite.latest(),
+  useLesson: (l) => {
+    const ok = lesson.replace(l);
+    if (ok) setSheetOpen(true);
+    return ok;
+  },
+  askForPlace: (message) => {
+    // an offer that is already up (the nearest village to an empty square) stays: the reason shows as a toast
+    if (notice.visible) {
+      toast(message, 10000);
+      return;
+    }
+    notice.show(message, [
+      {
+        label: t.dataSearchPlace,
+        primary: true,
+        onClick: () => {
+          notice.hide();
+          const input = $<HTMLInputElement>('search-input');
+          input.value = '';
+          input.focus();
+        },
+      },
+    ]);
+    $<HTMLInputElement>('search-input').focus();
+  },
+  say: (message, ms) => toast(message, ms),
 });
 
 renderLegend();
@@ -268,9 +308,15 @@ if (state.image) satellite.restore(state.image, true);
 traffic.setKind(state.traffic);
 traffic.setSpread(state.spread);
 setDataLayer(state.data ?? 'steep');
+countVisit(lessonLink ? 'lesson' : 'app');
+const templateLink = readTemplateHash(location.hash);
 if (lessonLink) {
   setMode('landing');
   void lesson.openLink(location.hash);
+} else if (templateLink) {
+  setMode('landing');
+  history.replaceState(null, '', location.pathname + location.search);
+  ready.choose(templateLink);
 } else if (state.center) {
   void loadPlace(state.center, { camera: state.camera });
 } else {
@@ -280,6 +326,12 @@ if (lessonLink) {
 window.addEventListener('hashchange', () => {
   if (readLessonHash(location.hash)) {
     void lesson.openLink(location.hash);
+    return;
+  }
+  const tpl = readTemplateHash(location.hash);
+  if (tpl) {
+    history.replaceState(null, '', location.pathname + location.search);
+    ready.choose(tpl);
     return;
   }
   const next = decodeState(location.hash, state);
@@ -307,7 +359,7 @@ window.addEventListener('hashchange', () => {
 });
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+  navigator.serviceWorker.register('../sw.js').catch(() => undefined);
 }
 
 // ------------------------------------------------------------------ loading pipeline
@@ -604,6 +656,7 @@ async function loadPlace(center: LngLat, opts: { label?: string; detail?: string
   if (debug.stage === 'ready') {
     showGestureTip();
     offerOwnPlace();
+    ready.placeReady();
   }
 }
 
@@ -1090,7 +1143,7 @@ function bindShare(): void {
 
   nativeBtn.addEventListener('click', async () => {
     try {
-      await navigator.share({ title: placeLabel ? t.dataDocTitle(placeLabel) : 'Your Place · Data', text: t.dataShareText(placeLabel || t.thisPlace), url: url.value });
+      await navigator.share({ title: placeLabel ? t.dataDocTitle(placeLabel) : '3D Teaching', text: t.dataShareText(placeLabel || t.thisPlace), url: url.value });
     } catch {
       /* dismissed */
     }

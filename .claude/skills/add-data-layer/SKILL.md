@@ -1,9 +1,9 @@
 ---
 name: add-data-layer
-description: Step-by-step guide to plugging a new data set (a file the user picks, a file we host, or a live API) into Your Place · Data's data-layer engine as an overlay on the 3D model. Use when adding traffic, noise, energy, routes or any other open data on top of the model.
+description: Step-by-step guide to plugging a new data set (a file the user picks, a file we host, or a live API) into the data-layer engine of 3D Teaching as an overlay on the 3D model. Use when adding traffic, noise, energy, routes or any other open data on top of the model.
 ---
 
-# Add a data layer to Your Place · Data
+# Add a data layer to 3D Teaching
 
 **Your Place · Data** is a standalone app (this branch, `v2`): one page, `index.html`, wired up by
 `src/main.ts`. It has no 3D print and no link to Your Place, the separate app on `main`. It shows **one layer at a time**, so each new layer adds one choice, not a panel full

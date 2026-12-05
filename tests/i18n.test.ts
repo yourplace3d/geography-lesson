@@ -49,17 +49,19 @@ describe('languages', () => {
   }
 
   it('matches the pages: every marked text exists, and the pages’ English is the dictionary’s', () => {
-    const html = readFileSync('index.html', 'utf8');
-    const texts = [...html.matchAll(/<\w+[^>]*\sdata-t="([^"]+)"[^>]*>([^<]*)</g)];
-    expect(texts.length).toBeGreaterThan(40);
-    for (const [, key, text] of texts) expect(lookup(key, en), key).toBe(text);
-    const attrs = [...html.matchAll(/<[^>]*data-t-attr="([^"]+)"[^>]*>/g)];
-    expect(attrs.length).toBeGreaterThan(10);
-    for (const [tag, spec] of attrs) {
-      for (const pair of spec.split(';')) {
-        const [attr, key] = pair.split(':');
-        const value = new RegExp(`\\s${attr}="([^"]*)"`).exec(tag)?.[1];
-        expect(lookup(key, en), `${attr} ${key}`).toBe(value);
+    for (const [file, min, minAttrs] of [['app/index.html', 40, 10], ['index.html', 15, 0]] as const) {
+      const html = readFileSync(file, 'utf8');
+      const texts = [...html.matchAll(/<\w+[^>]*\sdata-t="([^"]+)"[^>]*>([^<]*)</g)];
+      expect(texts.length, file).toBeGreaterThan(min);
+      for (const [, key, text] of texts) expect(lookup(key, en), `${file} ${key}`).toBe(text);
+      const attrs = [...html.matchAll(/<[^>]*data-t-attr="([^"]+)"[^>]*>/g)];
+      expect(attrs.length, file).toBeGreaterThanOrEqual(minAttrs);
+      for (const [tag, spec] of attrs) {
+        for (const pair of spec.split(';')) {
+          const [attr, key] = pair.split(':');
+          const value = new RegExp(`\\s${attr}="([^"]*)"`).exec(tag)?.[1];
+          expect(lookup(key, en), `${file} ${attr} ${key}`).toBe(value);
+        }
       }
     }
   });

@@ -1,5 +1,5 @@
 /**
- * End-to-end checks for the Public transport layer of Your Place · Data, run by smoke.mjs: the
+ * End-to-end checks for the Public transport layer of 3D Teaching, run by smoke.mjs: the
  * demo from the start page (Freiburg's timetable, answered from a made-up one), the day, the
  * chart, a vehicle tapped, a line picked, replay and its speed, the table, the description and
  * the link; then a timetable of your own picked while looking at another place

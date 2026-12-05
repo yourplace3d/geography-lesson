@@ -1,5 +1,5 @@
 /**
- * The Steepness data layer of Your Place · Data: roads and paths coloured by how steep they
+ * The Steepness data layer of 3D Teaching: roads and paths coloured by how steep they
  * are, with a legend. Works anywhere, from the terrain and roads the model already has;
  * nothing new is fetched. (The route layer colours only the route, with the same colours.)
  */

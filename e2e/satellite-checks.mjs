@@ -1,5 +1,5 @@
 /**
- * End-to-end checks for the satellite image of Your Place · Data, run by smoke.mjs: nothing is
+ * End-to-end checks for the satellite image of 3D Teaching, run by smoke.mjs: nothing is
  * fetched until it is asked for; one button shows the last confirmed image (the newest pictures
  * are cloudy and are passed over); the panel says its date, that it can be blurry and what was
  * loaded; earlier and later, the end of the newer ones, a gap of over a year ("look further

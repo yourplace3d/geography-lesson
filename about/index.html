@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How Your Place · Data works · open data about your city in 3D</title>
+    <meta name="description" content="How Your Place · Data shows open data on a 3D model of any place: steep streets, traffic, public transport by the timetable, rents and incomes, your own route. Privacy and data sources." />
+    <link rel="canonical" href="%SITE_URL%about/" />
+    <meta name="theme-color" content="#ebe7df" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Your Place · Data" />
+    <meta property="og:title" content="How Your Place · Data works: open data about your city in 3D" />
+    <meta property="og:description" content="The layers, privacy and data sources of Your Place · Data, free in your browser." />
+    <meta property="og:url" content="%SITE_URL%about/" />
+    <meta property="og:image" content="%SITE_URL%og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/about.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../"><img src="../icon.svg" alt="" width="28" height="28" />Your Place · Data</a>
+      <a class="btn" href="../">Open the app</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">How it works</p>
+        <h1>Open data about your city, on a 3D model</h1>
+        <p class="lede">
+          How steep its streets are, how busy, how its trams and buses run, what homes cost and what people earn:
+          search a place and Your Place · Data builds the square around it (300 m to 4 km) in your browser, the real terrain
+          with every mapped building, and lays one layer of open data over it. It’s free, needs no account and works on a phone.
+        </p>
+        <p><a class="btn btn-primary" href="../">Open the app</a></p>
+        <figure class="shot">
+          <img src="../screenshot.jpg" width="1600" height="1000" alt="Freiburg as a 3D model, its buildings coloured by the rent per m² of the 100 m square they stand in, with the panel showing the legend" />
+        </figure>
+      </section>
+
+      <section>
+        <h2>Three steps</h2>
+        <ol class="steps">
+          <li>
+            <strong>Pick a layer and a place.</strong> An address, a street, a village, a postcode or raw coordinates such as
+            <code>48.7765, 9.1772</code>, or one of the examples on the start page.
+          </li>
+          <li>
+            <strong>Look around.</strong> Drag to turn and tilt, pinch or scroll to zoom, two fingers (or Shift-drag) to slide.
+            Tap a building to put the pin on it and see its area’s value. Double-tap or double-click a spot to load the area around it.
+          </li>
+          <li>
+            <strong>Share it.</strong> A link opens the same view, layer and pin; or download it as an image, with your own title.
+          </li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>The layers</h2>
+        <ul>
+          <li><strong>Steepness:</strong> roads and paths coloured by how steep they are, anywhere, from golden yellow (3–6 %) to dark red (over 15 %),
+            measured on the terrain over 60 m at a time. The terrain data has points 10–30 m apart, so it’s an estimate: short ramps and stairs can be missed, and bridges are left out.</li>
+          <li><strong>Traffic:</strong> the cars or bikes Hamburg counted in each of the last 24 hours, as red streets that rise with the traffic, with a bar chart of the day.
+            Each count spreads along the streets around its counting point; in between it’s an estimate. Only Hamburg so far.</li>
+          <li><strong>Public transport:</strong> trams, buses, trains and ferries moving through the square as your city’s timetable has them,
+            with the trips per hour and a replay of the day. Find your city’s timetable in the panel (from the Mobility Database), or load a GTFS file from your transit operator.
+            The timetable is the plan, not live: delays and cancellations don’t show.</li>
+          <li><strong>Homes and Income:</strong> the buildings coloured by what homes cost or what people earn in the area they stand in.
+            The panel lists the open sources known for your place (Germany’s 2022 census rents, CBS for the Netherlands, the US census via Census Reporter);
+            any GeoJSON or CSV file with values per area works too. Five colours each hold a fifth of the areas in the square.
+            Single points, such as sales, show only as medians of 100 m squares with at least five.</li>
+          <li><strong>Your route,</strong> over any layer: a run, a ride or a race from a GPX or TCX file, with its steepest climbs, a height profile and a replay at the recorded pace.</li>
+          <li><strong>Satellite image,</strong> under any layer: the last confirmed photo of the square from space, and earlier ones back to 2016.
+            The Sentinel-2 satellites pass every few days, but often there are clouds; each picture comes with the satellite’s own map of clouds, and the app shows the newest one that is clear over your square
+            (“confirmed”), with its date. One pixel is 10 m: good on a square of 2–4 km, blurry on a small one. A few thin clouds or their shadows can slip through.</li>
+        </ul>
+        <h3>The model under the data</h3>
+        <ul>
+          <li><strong>Terrain</strong> from open elevation data. Hills can be exaggerated from 1× to 5× and drawn with contour lines.</li>
+          <li><strong>Buildings</strong> at the height recorded in OpenStreetMap, or its number of floors × 3 m. Where neither is mapped,
+            the height is estimated from the neighbourhood, and the app says what share of buildings that is.</li>
+          <li><strong>Roads, water and green areas</strong> on the ground, each of which you can switch off; the sea from OpenStreetMap’s coastline.</li>
+          <li><strong>In English, Spanish, Portuguese (Brazil) or German</strong>, following your browser’s language, or picked in the settings. This page is in English only for now.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Privacy</h2>
+        <ul>
+          <li>No account, no cookies, no analytics. Your Place · Data has no server of its own: the app runs in your browser.</li>
+          <li>What you type in the search box goes from your browser to the address search services
+            <a href="https://photon.komoot.io/">Photon</a> (by komoot) and, if needed,
+            <a href="https://nominatim.openstreetmap.org/">Nominatim</a> (OpenStreetMap), which return its coordinates.</li>
+          <li>Share links hold only coordinates, the view and the layer, never the address you typed or a file you loaded.</li>
+          <li>Map data you have loaded is cached on your device so it opens faster next time.</li>
+          <li>Files you load (a route, a timetable, values per area) are read in your browser and never uploaded or stored; reloading the page forgets them.
+            Share links include a route only if you tick that, and then only the stretch shown, without times or a name.</li>
+          <li>With the traffic layer on in Hamburg, the corners of the square you’re looking at go to the City of Hamburg’s traffic server, which returns its counts.</li>
+          <li>“Find timetables for this place” downloads the <a href="https://mobilitydatabase.org/">Mobility Database</a>’s whole list of timetables, the same for everyone, and picks those for your place on your device;
+            loading one downloads it from the Mobility Database, which so learns which timetable you chose, not where you’re looking.</li>
+          <li>The satellite image is read by your browser straight from the open Sentinel-2 archive, a public store on Amazon’s cloud, and only once you ask for an image.
+            That server so learns which part of which picture is read, as the map server does for map tiles. Share links name the picture shown.</li>
+          <li>“Load for this square” (Homes and Income in the Netherlands) asks the Dutch statistics office’s map server (PDOK) for the corners of the square shown; the other sources are links you open yourself.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Questions</h2>
+        <h3>A building is missing, or flat</h3>
+        <p>
+          Buildings come from <a href="https://www.openstreetmap.org/">OpenStreetMap</a>, which volunteers map by hand.
+          Cities are well covered; some villages have few buildings, and many have no height recorded.
+          You can add a building, or its number of floors, yourself on openstreetmap.org, and it shows up here once the map tiles update.
+        </p>
+        <h3>Why is there no data for my city?</h3>
+        <p>
+          Each layer needs open data for the place: steepness works anywhere, traffic counts are only Hamburg’s so far, and timetables and values per area
+          are published city by city and country by country. Where the panel knows no source, a file of your own works.
+        </p>
+        <h3>Which devices work?</h3>
+        <p>Any current browser with WebGL 2: Safari, Chrome, Firefox or Edge, on a phone, tablet or computer. You can also install it as an app from the browser menu.</p>
+        <h3>Can I share what I make?</h3>
+        <p>
+          Yes. Credit the data where you show it: “© OpenStreetMap contributors” for the map, and the layer’s source as the panel names it.
+          Downloaded images carry the credits already.
+        </p>
+      </section>
+
+      <section>
+        <h2>Data sources and credits</h2>
+        <ul class="credits">
+          <li>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
+          <li>Vector map tiles: <a href="https://openfreemap.org/">OpenFreeMap</a>, schema <a href="https://www.openmaptiles.org/">© OpenMapTiles</a></li>
+          <li>Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen terrain tiles</a> on AWS Open Data</li>
+          <li>Address search: <a href="https://photon.komoot.io/">Photon</a> by komoot, <a href="https://nominatim.org/">Nominatim</a></li>
+          <li>Fallback map data: <a href="https://overpass-api.de/">Overpass API</a></li>
+          <li>Traffic counts: Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, via the city’s <a href="https://iot.hamburg.de/">SensorThings API</a></li>
+          <li>Timetables for a place: found through the <a href="https://mobilitydatabase.org/">Mobility Database</a> by MobilityData, each credited with its operator and licence in the panel</li>
+          <li>Freiburg’s timetable (public transport example): Freiburger Verkehrs AG (VAG), <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, cut down to what the app uses</li>
+          <li>Rents (Homes): Zensus 2022, Statistische Ämter des Bundes und der Länder, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>; the Freiburg example is cut from it</li>
+          <li>Home values and incomes for the Netherlands: CBS, Kerncijfers wijken en buurten, via PDOK, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the Amsterdam example is cut from it</li>
+          <li>Home values and incomes for the US: U.S. Census Bureau, American Community Survey, via <a href="https://censusreporter.org/">Census Reporter</a></li>
+          <li>Satellite images: contains modified Copernicus Sentinel data (2015 to today), free under the <a href="https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice">Copernicus terms</a>;
+            read from the <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/">Sentinel-2 archive on AWS Open Data</a>, kept by Element 84</li>
+        </ul>
+        <p>
+          Your Place · Data is open source under the MIT licence:
+          <a href="https://github.com/yourplace3d/3d-city/tree/v2">github.com/yourplace3d/3d-city</a> (branch v2). Ideas and bug reports are welcome there.
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <a href="../">Open Your Place · Data</a> · <a href="https://github.com/yourplace3d/3d-city/tree/v2">Source code</a> · © OpenStreetMap contributors
+    </footer>
+  </body>
+</html>

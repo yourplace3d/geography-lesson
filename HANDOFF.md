@@ -1,6 +1,6 @@
 # Handoff: 3D Teaching (was: Build your geography lesson)
 
-State on 5 December 2026, second session (branch `3d-teaching`). Written for the next session (or person) picking this up.
+State on 5 December 2026, third session (branch `3d-teaching`). Written for the next session (or person) picking this up.
 
 ## What this is
 
@@ -63,7 +63,7 @@ Second session (branch `3d-teaching`, not merged yet):
 ## Next steps
 
 1. mindmacher.com is on Hostinger. The owner uploads a ZIP of `dist/` (folder `A.I.teaching-3D`) into `public_html` by hand; a ZIP was handed over on 5 December. Merge `3d-teaching` into `main` when the owner says yes.
-2. More ready-made lessons: the Alps (needs relief, e.g. at least 600 m), the North Sea coast and coastal protection (needs sea), low mountain ranges (relief 200 m or more). Read the chosen curriculum in full first.
+2. **The lesson generator:** see "Plan: the lesson generator" above; it comes before more ready-made lessons. More ready-made lessons: the Alps (needs relief, e.g. at least 600 m), the North Sea coast and coastal protection (needs sea), low mountain ranges (relief 200 m or more). Read the chosen curriculum in full first.
 3. A new link preview image for 3D Teaching.
 4. **Geography tools worth adding** (earlier brainstorm; re-test first): then-and-now satellite pairs, sun and shade by time of day, a water level slider (labelled as not a flood forecast), greenness from the satellite's red and near-infrared files.
 5. **Visualize itself, for explainer pages** (owner said yes, 5 December): it installs and runs here (`npm install --ignore-scripts` in a separate clone, Node 22 works; its checker needs a Chromium wrapper with `--no-sandbox`). Its example built and passed its own check. It suits machines inside a landscape (pumping station behind the dike, sluice, hydro dam, wind turbine), not landscape processes. Plan: explainer pages under `explainers/`, linked from a stop as "Look inside". Nothing built yet; the owner chose checked tasks first.
@@ -75,6 +75,57 @@ Second session (branch `3d-teaching`, not merged yet):
    - *Second check of lesson texts:* every ready-made lesson's facts read by an independent reviewer before it ships.
 6. **Satellite weak spots inherited from the data app:** dark winter pictures at high latitudes, a cloud limit that lets some cloudy pictures through, download note says 1 to 5 MB but up to about 9 MB was measured, no message for browsers without `DecompressionStream`.
 
+## Plan: the lesson generator (decided 5 December 2026, third session)
+
+Reviewed once before writing it down; the review's changes are already worked in. Build in the order of "Build order" below. Nothing of it is built yet.
+
+### Decisions (owner)
+
+- **Subjects:** geography and history first. Physics and maths later (slope and gradient, a ball on the slope).
+- **No AI service** writes lesson texts. Subjects and pictures are found with shared IDs and fixed rules; tasks come from templates built on the curriculum operators.
+- **Topic first:** the place follows from the topic (well-documented examples, optionally near the school). "Our town in 3D" stays place-first.
+- **Class mode, not pupil mode:** assume no devices for pupils. One projector, the teacher leads, tasks shown large, pupils write in their exercise books.
+- **Outputs:** the lesson in the browser. At the start the teacher ticks what is also printed: worksheet, board picture, teacher's sheet (browser print, print styles, nothing to install).
+- **Clips:** own camera flights over the model; Commons videos (CC or public domain) played in the app; anything else only as a link with its licence.
+- **Licences:** public domain, CC0, CC BY, CC BY-SA only. **No NC and no ND.** Credits under every picture, on the printouts and on a last "Credits" stop.
+- **No Keynote or slide export.** Plain web only (as decided before).
+- **Curricula to read first, in full:** Baden-Württemberg, Bavaria, North Rhine-Westphalia (history and geography, lower secondary).
+- **Europeana:** the owner registers a free key and stores it as the GitHub Actions secret `EUROPEANA_KEY`. It is used only by the workflow that builds topic packs, never in the browser and never in chat.
+
+### Curriculum facts (checked)
+
+- History has **no KMK education standards**; each state has its own curriculum. Common to all states: the KMK exam rules' **operators** in **three levels of demand** (I reproduce: nennen, beschreiben; II apply: erklären, analysieren, vergleichen; III judge: beurteilen, bewerten, erörtern). Each state words its own list slightly differently: use the shared core, state wording later.
+- Geography: the DGfG's education standards (2020), not the KMK's.
+- Physics: KMK standards for the intermediate school certificate (2004, revised version 2024). Maths: KMK 2003 (whether there is a newer version is not checked).
+
+### Parts to build
+
+1. **Lesson format v2.** A `v` field; old links and files keep opening. A stop gets a kind: `view` (today's), `image`, `gallery`, `split` (then and now, picture and model), `video`, `text`, `table`. Pictures are stored as short IDs (Commons file name, museum object ID) with their credit, not as full URLs, so the link stays short. Over the link limit: the lesson file.
+2. **Tasks with operator and level.** Each task names its operator and level (I–III). A lesson climbs from I to III and ends with a written task for the exercise book. Age sets which operators, how many stops, how long the writing task is. Example, a castle: I describe the location on the model; II explain why here (steepness, view); II compare with a second castle; II analyse a charter or seal; III judge whether the location gave protection or power.
+3. **Board picture in stages.** Each stop adds one part; the teacher can show the expected answers (*Erwartungshorizont*) step by step.
+4. **Teacher's sheet: criteria, not model answers.** Without an AI service, the app cannot write true model answers for level II–III. It lists what a good answer contains (e.g. "uses two observations from the model", "names the source and its date"), taken from the template and the chosen objects. Facts in a ready-made lesson are checked by a second reader before it ships.
+5. **Topic list (by hand).** Each topic: Wikidata ID (castle `Q23413`, monastery, town wall, palace, mine…), GND subject, curriculum place (state, class, unit), operators, a place check (a castle must have a footprint in the map data or clear relief, otherwise it is not offered).
+6. **Finding objects without AI.** Wikidata turns a topic into examples (place, picture, dates, GND ID). The IDs then find objects in: Wikimedia Commons (CORS with `origin=*`), museum-digital (open JSON, no key), Deutsche Digitale Bibliothek / Archivportal-D (whether v2 needs a key: test first), Europeana (key), the Met, Art Institute of Chicago, Cleveland (open), IIIF viewers for deep zoom. Fixed ranking: allowed licence, then picture size, then a date, then nearness to the place, then German text.
+7. **Source or later depiction.** Each object is marked as a contemporary source (charter, seal, find, old map) or a later depiction (drawing, reconstruction, photo). This is the core of the history tasks.
+8. **Topic packs.** A workflow started by hand runs the searches and writes one JSON file per topic into the site (shortlist, credits, licences). The class never depends on outside services during a lesson; the key stays in GitHub. The teacher picks from the shortlist; nothing appears in class unchosen. Live search in the builder only for keyless sources.
+
+### Build order
+
+1. Lesson format v2 + class mode (large task, board picture in stages, operator and level per task).
+2. Print choices at the start: worksheet, board picture, teacher's sheet.
+3. Topic list + Wikidata/Commons layer: castles first, with the place check and credits.
+4. Topic-pack workflow with museum-digital, DDB and Europeana.
+5. First history lesson "Burgen" and a second geography lesson, each checked against the three states' curricula read in full.
+6. Clips (camera flights, Commons videos), then physics and maths.
+
+### Risks found in the review
+
+- Castle ruins are often small or missing in the map data: the place check must refuse those, not show an empty hill.
+- Wikidata dates and descriptions can be missing or wrong: show where each fact comes from, and the teacher confirms before class.
+- Pictures make links longer: IDs only, and fall back to the lesson file.
+- CC BY-SA: only show pictures unchanged (no crops baked into new files) to keep it simple.
+- School laptops and weak Wi-Fi: topic packs and the service worker keep a lesson usable.
+
 ## Curriculum sources looked at
 
 - Education standards for geography (DGfG, 2020 edition).
@@ -84,3 +135,5 @@ Second session (branch `3d-teaching`, not merged yet):
 - England, geography programmes of study, key stage 3.
 
 Only search summaries were read, not the full documents. Read the chosen curriculum in full before writing lesson templates.
+- History: KMK exam-rule operators and levels (TU Dresden list 2022, ISB Bavaria list); no KMK history standards (Körber 2012; NRW core curriculum). Search summaries only so far.
+- KMK science standards for the intermediate certificate (revised, IQB 2024).

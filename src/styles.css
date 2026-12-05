@@ -2431,6 +2431,19 @@ a.fab {
   padding: 4px 6px;
 }
 
+/* long entries (an operator list's level groups, "… (not in this subject's list)") must not widen the
+   panel: the grids keep to its width, and a select shrinks and cuts its text instead */
+.lesson-stops,
+.lesson-editor {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lesson-check-edit > select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 65%;
+}
+
 /* class mode: the operator and its level, the board picture, the expected answer */
 .lesson-op {
   display: flex;
@@ -2526,18 +2539,29 @@ a.fab {
   resize: vertical;
 }
 
-.lesson-edit-op {
+.lesson-edit-op,
+.lesson-edit-subject {
   font: inherit;
   color: var(--text);
   background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 4px 6px;
-  max-width: 60%;
 }
 
 .lesson-levels {
   margin-top: 6px;
+}
+
+.lesson-subject {
+  margin-top: 8px;
+}
+
+.lesson-op-source {
+  margin: -2px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
 }
 
 /* the projector view: large type for the back row, the panel away, the card beside the model */

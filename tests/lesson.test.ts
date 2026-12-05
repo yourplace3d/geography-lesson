@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { OPERATORS, operatorById } from '../src/operators';
-import { BOARD_MAX, boardUpTo, cleanLesson, EXPECT_MAX, formatCheck, levelPath, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutPin, type Lesson } from '../src/lesson';
+import { judges, levelOf, OPERATORS, operatorById, operatorsFor, SUBJECTS } from '../src/operators';
+import { BOARD_MAX, boardUpTo, cleanLesson, EXPECT_MAX, formatCheck, lessonSubject, levelPath, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutPin, type Lesson } from '../src/lesson';
 
 const b64url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const view = (i: number) => `lat=${(47.4 + i / 100).toFixed(5)}&lon=10.98000&km=4&ex=2&ct=1&cam=30.5,55,5200,0,${i * 10}&dl=steep&im=S2B_32TPT_2026091${i % 10}_0`;
@@ -154,11 +154,46 @@ describe('class mode: operators, board picture, expected answer', () => {
     expect(boardUpTo(full, 3).map((p) => p.index)).toEqual([0, 2]);
   });
 
-  it('knows each operator once, in all four languages, with its level', () => {
+  it('knows each operator once, in all four languages, each in at least one subject’s list', () => {
     expect(new Set(OPERATORS.map((o) => o.id)).size).toBe(OPERATORS.length);
-    for (const level of [1, 2, 3]) expect(OPERATORS.some((o) => o.level === level)).toBe(true);
-    for (const o of OPERATORS) for (const l of ['de', 'en', 'es', 'pt'] as const) expect(o.name[l] && o.hint[l]).toBeTruthy();
-    expect(operatorById('beurteilen')?.level).toBe(3);
+    for (const o of OPERATORS) {
+      expect(Object.keys(o.levels).length).toBeGreaterThan(0);
+      for (const l of ['de', 'en', 'es', 'pt'] as const) {
+        expect(o.name[l] && o.hint[l]).toBeTruthy();
+        for (const h of Object.values(o.hintIn ?? {})) expect(h[l]).toBeTruthy();
+      }
+    }
+    for (const l of ['de', 'en', 'es', 'pt'] as const) expect(new Set(OPERATORS.map((o) => o.name[l])).size, `names in ${l}`).toBe(OPERATORS.length);
     expect(operatorById('nope')).toBeNull();
+  });
+
+  it('has the KMK’s lists: 27 operators each for geography and history, with the level the subject gives them', () => {
+    expect(operatorsFor('geo')).toHaveLength(27);
+    expect(operatorsFor('hist')).toHaveLength(27);
+    const level = (id: string, subject: 'geo' | 'hist') => levelOf(operatorById(id)!, subject);
+    for (const subject of SUBJECTS) for (const span of [1, 2, 3] as const) expect(operatorsFor(subject).some((o) => levelOf(o, subject) === span)).toBe(true);
+    // the same verb, another level: comparing is level II in geography and III in history
+    expect([level('vergleichen', 'geo'), level('vergleichen', 'hist')]).toEqual([2, 3]);
+    expect([level('erörtern', 'geo'), level('erörtern', 'hist')]).toEqual([3, 'all']);
+    expect([level('darstellen', 'geo'), level('darstellen', 'hist')]).toEqual([1, 'all']);
+    expect([level('interpretieren', 'geo'), level('interpretieren', 'hist')]).toEqual([null, 'all']);
+    expect([level('lokalisieren', 'geo'), level('lokalisieren', 'hist')]).toEqual([1, null]);
+    expect([level('zusammenfassen', 'geo'), level('zusammenfassen', 'hist')]).toEqual([null, 1]);
+    for (const id of ['beschreiben', 'nennen']) expect([level(id, 'geo'), level(id, 'hist')]).toEqual([1, 1]);
+    for (const id of ['erklären', 'erläutern', 'analysieren', 'einordnen']) expect([level(id, 'geo'), level(id, 'hist')]).toEqual([2, 2]);
+    for (const id of ['beurteilen', 'bewerten', 'stellungnehmen', 'überprüfen']) expect([level(id, 'geo'), level(id, 'hist')]).toEqual([3, 3]);
+    expect(judges(3) && judges('all') && !judges(2)).toBe(true);
+  });
+
+  it('reads the levels in the lesson’s subject (geography if it names none), and keeps subject and language', async () => {
+    const compare: Lesson = { title: 'Zwei Burgen', subject: 'hist', lang: 'de', stops: [{ title: 'Vergleich', task: 'Vergleiche.', view: v, op: 'vergleichen' }, { title: 'Quelle', task: 'Interpretiere.', view: v, op: 'interpretieren' }] };
+    expect(levelPath(compare)).toEqual([3, 'all']);
+    expect(levelPath({ ...compare, subject: 'geo' })).toEqual([2]);
+    const { subject: _s, ...noSubject } = compare;
+    void _s;
+    expect(lessonSubject(noSubject)).toBe('geo');
+    expect(await unpackLesson(await packLesson(compare))).toEqual(compare);
+    expect(parseLessonFile(lessonFile(compare))).toEqual(compare);
+    expect(cleanLesson({ ...compare, subject: 'alchemy', lang: 'xx' })).toEqual({ title: compare.title, stops: compare.stops });
   });
 });

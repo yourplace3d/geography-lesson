@@ -11,6 +11,7 @@
 
 import type { LngLat } from './geo/projection';
 import { BOARD_MAX, EXPECT_MAX, MAX_STOPS, TASK_MAX, TITLE_MAX, type Lesson, type Stop } from './lesson';
+import type { Subject } from './operators';
 import { DEFAULT_STATE, encodeState, type BuildingStyle, type DataLayerId, type Layers } from './state';
 
 export type TemplateLang = 'de' | 'en';
@@ -30,7 +31,7 @@ export interface StopTemplate {
   satellite?: boolean;
   /** a task the app checks with the pin: the highest or the lowest point of the square */
   check?: 'h' | 'l';
-  /** the task's operator (operators.ts) */
+  /** the task's operator (operators.ts), one the subject's list has */
   op?: string;
   /** this stop's part of the board picture */
   board?: Text;
@@ -64,6 +65,8 @@ export interface LessonTemplate {
   summary: Text;
   /** where the topic comes from in the curriculum */
   basis: Text;
+  /** the subject, which sets the operators' levels */
+  subject: Subject;
   /** the square the place is measured on, and the stops' size unless they say otherwise */
   size: number;
   requires: Requirement[];
@@ -72,6 +75,7 @@ export interface LessonTemplate {
 
 const HOME_TOWN: LessonTemplate = {
   id: 'hometown',
+  subject: 'geo',
   title: { de: 'Unser Ort in 3D', en: 'Our town in 3D' },
   summary: {
     de: 'Lage, Relief, Gewässer und Nutzung des eigenen Ortes: sieben Stationen, von der Karte bis zum Satellitenbild.',
@@ -98,8 +102,8 @@ const HOME_TOWN: LessonTemplate = {
     {
       title: { de: 'Von oben, wie eine Karte', en: 'From above, like a map' },
       task: {
-        de: 'Lege eine Karte deines Ortes daneben. Welche Straßen, Plätze und Gewässer findest du auf beiden? Was zeigt das Modell, was die Karte nicht zeigt?',
-        en: 'Put a map of your town next to it. Which streets, squares and rivers can you find on both? What does the model show that the map does not?',
+        de: 'Lege eine Karte deines Ortes daneben und vergleiche: Welche Straßen, Plätze und Gewässer findest du auf beiden? Was zeigt das Modell, was die Karte nicht zeigt?',
+        en: 'Put a map of your town next to it and compare: which streets, squares and rivers can you find on both? What does the model show that the map does not?',
       },
       op: 'vergleichen',
       board: { de: '2. Karte und Modell: beide zeigen Straßen, Plätze, Gewässer. Nur das Modell zeigt Höhen und Gebäude.', en: '2. Map and model: both show streets, squares, water. Only the model shows heights and buildings.' },
@@ -109,8 +113,8 @@ const HOME_TOWN: LessonTemplate = {
     {
       title: { de: 'Höhen und Tiefen', en: 'Ups and downs' },
       task: {
-        de: 'Die Höhen sind dreifach überhöht. Setze die Nadel auf den höchsten Punkt und prüfe. Dann: Wo liegen die Höhenlinien eng beieinander, und was bedeutet das?',
-        en: 'The heights are shown three times taller. Put the pin on the highest point and check. Then: where are the contour lines close together, and what does that mean?',
+        de: 'Die Höhen sind dreifach überhöht. Setze die Nadel auf den höchsten Punkt und prüfe. Erkläre dann: Wo liegen die Höhenlinien eng beieinander, und was bedeutet das?',
+        en: 'The heights are shown three times taller. Put the pin on the highest point and check. Then explain: where are the contour lines close together, and what does that mean?',
       },
       check: 'h',
       exaggeration: 3,
@@ -123,8 +127,8 @@ const HOME_TOWN: LessonTemplate = {
     {
       title: { de: 'Steile Wege', en: 'Steep streets' },
       task: {
-        de: 'Rot heißt steil. Finde einen steilen und einen flachen Weg ins Zentrum. Für wen ist der Unterschied wichtig: zu Fuß, mit dem Rad, im Bus?',
-        en: 'Red means steep. Find a steep and a flat way into the centre. Who notices the difference: on foot, by bike, on the bus?',
+        de: 'Rot heißt steil. Finde einen steilen und einen flachen Weg ins Zentrum. Erläutere an Beispielen, für wen der Unterschied wichtig ist: zu Fuß, mit dem Rad, im Bus.',
+        en: 'Red means steep. Find a steep and a flat way into the centre. Explain with examples who notices the difference: on foot, by bike, on the bus.',
       },
       exaggeration: 2,
       data: 'steep',
@@ -136,8 +140,8 @@ const HOME_TOWN: LessonTemplate = {
     {
       title: { de: 'Wasser und Grün', en: 'Water and green' },
       task: {
-        de: 'Nur Gewässer und Grünflächen sind eingeschaltet. Wo fließt Wasser, und warum gerade dort? Vergleiche mit Station 3.',
-        en: 'Only water and green areas are switched on. Where does water flow, and why there? Compare with stop 3.',
+        de: 'Nur Gewässer und Grünflächen sind eingeschaltet. Erkläre, wo Wasser fließt und warum gerade dort. Nutze die Höhen aus Station 3.',
+        en: 'Only water and green areas are switched on. Explain where water flows, and why there. Use the heights from stop 3.',
       },
       exaggeration: 2,
       style: 'grey',
@@ -150,11 +154,11 @@ const HOME_TOWN: LessonTemplate = {
     {
       title: { de: 'Aus dem All gesehen', en: 'Seen from space' },
       task: {
-        de: 'Wofür wird das Land genutzt: Wohnen, Gewerbe, Felder, Wald? Zeichne eine Skizze mit drei Gebieten und beschrifte ihre Nutzung. (Kein Bild zu sehen? Schalte im Bereich unten „Satellitenbild“ ein.)',
-        en: 'What is the land used for: homes, business, fields, forest? Sketch three areas and label their use. (No picture? Switch on “Satellite image” in the panel.)',
+        de: 'Wofür wird das Land genutzt: Wohnen, Gewerbe, Felder, Wald? Erstelle eine Skizze mit drei Gebieten und beschrifte ihre Nutzung. (Kein Bild zu sehen? Schalte im Bereich unten „Satellitenbild“ ein.)',
+        en: 'What is the land used for: homes, business, fields, forest? Draw up a sketch of three areas and label their use. (No picture? Switch on “Satellite image” in the panel.)',
       },
       satellite: true,
-      op: 'beschreiben',
+      op: 'erstellen',
       board: { de: '6. Nutzung: Wohnen – Gewerbe – Felder – Wald.', en: '6. Land use: homes – business – fields – forest.' },
       expect: { de: 'Skizze mit drei Gebieten, deren Nutzung am Satellitenbild erkennbar und richtig beschriftet ist.', en: 'A sketch of three areas whose use can be seen in the satellite image, correctly labelled.' },
       camera: { azimuth: 0, tilt: 10, zoom: 1 },
@@ -224,5 +228,5 @@ export function adaptTemplate(template: LessonTemplate, center: LngLat, lang: Te
     return stop;
   });
   const title = opts.place ? `${template.title[lang]}: ${opts.place}` : template.title[lang];
-  return { title: title.slice(0, TITLE_MAX), stops };
+  return { title: title.slice(0, TITLE_MAX), stops, subject: template.subject, lang };
 }

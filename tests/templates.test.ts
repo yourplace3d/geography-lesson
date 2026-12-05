@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_MAX, cleanLesson, EXPECT_MAX, levelPath, MAX_STOPS, TASK_MAX, TITLE_MAX } from '../src/lesson';
-import { operatorById } from '../src/operators';
+import { BOARD_MAX, cleanLesson, EXPECT_MAX, LINK_COMFORT, levelPath, MAX_STOPS, packLesson, TASK_MAX, TITLE_MAX } from '../src/lesson';
+import { levelOf, operatorById } from '../src/operators';
 import { decodeState } from '../src/state';
 import { adaptTemplate, checkPlace, measure, templateById, templateLang, TEMPLATES } from '../src/templates';
 
@@ -23,7 +23,8 @@ describe('ready-made lessons', () => {
           if (s.board) expect(s.board[l].length).toBeLessThanOrEqual(BOARD_MAX);
           if (s.expect) expect(s.expect[l].length).toBeLessThanOrEqual(EXPECT_MAX);
         }
-        if (s.op) expect(operatorById(s.op)).not.toBeNull();
+        // an operator from the subject's own list, so it has a level there
+        if (s.op) expect(levelOf(operatorById(s.op)!, tpl.subject)).not.toBeNull();
       }
     }
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
@@ -65,9 +66,20 @@ describe('ready-made lessons', () => {
     expect(lesson.stops.map((s) => s.check ?? '')).toEqual(['', '', 'h', '', '', '', '']);
     expect(views[2].pin).toBeNull();
     // the tasks climb from naming to a written judgement, and the board grows at every stop
-    expect(levelPath(lesson)).toEqual([1, 2, 2, 2, 2, 1, 3]);
+    expect(levelPath(lesson)).toEqual([1, 2, 2, 2, 2, 2, 3]);
+    // each task names its operator, as German tasks do
+    expect(lesson.stops.map((s) => s.task.match(/\b(Nenne|Vergleiche|vergleiche|Erkläre|Erläutere|Erstelle|Beurteile)\b/)?.[1] ?? '')).toEqual(['Nenne', 'vergleiche', 'Erkläre', 'Erläutere', 'Erkläre', 'Erstelle', 'Beurteile']);
     expect(lesson.stops.every((s) => s.board && s.expect)).toBe(true);
     expect(cleanLesson(lesson)).toEqual(lesson);
+    expect([lesson.subject, lesson.lang]).toEqual(['geo', 'de']);
+  });
+
+  it('makes a lesson link that stays comfortable with tasks, board parts and expected answers at every stop', async () => {
+    for (const lang of ['de', 'en'] as const) {
+      const lesson = adaptTemplate(templateById('hometown')!, center, lang, { distance: (size) => size * 1.5, image: 'S2B_32UNU_20261119_0', place: 'Stuttgart' });
+      const code = await packLesson(lesson);
+      expect(code.length, `${lang}: ${code.length} characters`).toBeLessThan(LINK_COMFORT / 2);
+    }
   });
 
   it('makes the satellite stop without a picture when none was found', () => {

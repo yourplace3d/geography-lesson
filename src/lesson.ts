@@ -8,7 +8,8 @@
  * in base64url. The same JSON, readable, is the lesson file.
  */
 
-import { operatorById, type Level } from './operators';
+import type { Lang } from './i18n';
+import { levelOf, operatorById, SUBJECTS, type Span, type Subject } from './operators';
 import { decodeState } from './state';
 
 export interface Stop {
@@ -18,7 +19,7 @@ export interface Stop {
   view: string;
   /** a task the app checks with the pin (see Check); none if absent */
   check?: string;
-  /** the task's operator (see operators.ts), which also gives its level of demand */
+  /** the task's operator (see operators.ts); with the lesson's subject it gives the level of demand */
   op?: string;
   /** this stop's part of the board picture: the board grows by one part per stop */
   board?: string;
@@ -83,7 +84,15 @@ export function withoutPin(view: string): string {
 export interface Lesson {
   title: string;
   stops: Stop[];
+  /** the subject, which sets the operators' levels; geography if not given (lessons made before subjects) */
+  subject?: Subject;
+  /** the language the lesson is written in, so operators show in it; the viewer's if not given */
+  lang?: Lang;
 }
+
+const LANGS: readonly Lang[] = ['en', 'es', 'pt', 'de'];
+
+export const lessonSubject = (lesson: Lesson): Subject => lesson.subject ?? 'geo';
 
 export const MAX_STOPS = 24;
 export const TITLE_MAX = 80;
@@ -110,6 +119,7 @@ function cleanStop(raw: unknown): Stop | null {
   const stop: Stop = { title: text(title, TITLE_MAX), task: text(task, TASK_MAX), view };
   const c = parseCheck(check);
   if (c) stop.check = formatCheck(c);
+  // an operator the app knows is kept even if the subject's list doesn't have it: the subject can change back
   if (typeof op === 'string' && operatorById(op)) stop.op = op;
   const b = text(board, BOARD_MAX);
   if (b) stop.board = b;
@@ -128,16 +138,23 @@ function packStop(s: Stop): string[] {
 /** A lesson from anything read from a link or a file: only what is valid, or null if no stop is. */
 export function cleanLesson(raw: unknown): Lesson | null {
   if (!raw || typeof raw !== 'object') return null;
-  const o = raw as { t?: unknown; s?: unknown; title?: unknown; stops?: unknown };
+  const o = raw as { t?: unknown; s?: unknown; title?: unknown; stops?: unknown; sj?: unknown; subject?: unknown; l?: unknown; lang?: unknown };
   const list = Array.isArray(o.s) ? o.s : Array.isArray(o.stops) ? o.stops : null;
   if (!list) return null;
   const stops = list.slice(0, MAX_STOPS).map(cleanStop).filter((s): s is Stop => !!s);
-  return stops.length ? { title: text(o.t ?? o.title, TITLE_MAX), stops } : null;
+  if (!stops.length) return null;
+  const lesson: Lesson = { title: text(o.t ?? o.title, TITLE_MAX), stops };
+  const subject = o.sj ?? o.subject;
+  if (SUBJECTS.includes(subject as Subject)) lesson.subject = subject as Subject;
+  const lang = o.l ?? o.lang;
+  if (LANGS.includes(lang as Lang)) lesson.lang = lang as Lang;
+  return lesson;
 }
 
 /** The lesson file: readable JSON, with a marker so another app's JSON isn't taken for one. */
 export function lessonFile(lesson: Lesson): string {
-  return JSON.stringify({ format: 'geography-lesson', version: 2, title: lesson.title, stops: lesson.stops }, null, 2);
+  const { title, subject, lang, stops } = lesson;
+  return JSON.stringify({ format: 'geography-lesson', version: 2, title, subject, lang, stops }, null, 2);
 }
 
 export function parseLessonFile(json: string): Lesson | null {
@@ -175,7 +192,7 @@ async function pipe(bytes: Uint8Array, stream: Duplex): Promise<Uint8Array> {
 
 /** The lesson as a link code: "z…" deflated, or "j…" plain where the browser can't deflate. */
 export async function packLesson(lesson: Lesson): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify({ t: lesson.title, s: lesson.stops.map(packStop) }));
+  const bytes = new TextEncoder().encode(JSON.stringify({ v: 2, t: lesson.title, sj: lesson.subject, l: lesson.lang, s: lesson.stops.map(packStop) }));
   const C = streams.CompressionStream;
   if (C) {
     try {
@@ -226,9 +243,14 @@ export function moveStop(lesson: Lesson, index: number, by: -1 | 1): Lesson {
   return { ...lesson, stops };
 }
 
-/** The level of demand of each stop that names an operator, in order (stops without one are left out). */
-export function levelPath(lesson: Lesson): Level[] {
-  return lesson.stops.map((s) => operatorById(s.op)?.level).filter((l): l is Level => !!l);
+/** The level of demand of each stop whose operator the subject's list has, in order (other stops are left out). */
+export function levelPath(lesson: Lesson): Span[] {
+  const subject = lessonSubject(lesson);
+  return lesson.stops.flatMap((s) => {
+    const op = operatorById(s.op);
+    const level = op ? levelOf(op, subject) : null;
+    return level ? [level] : [];
+  });
 }
 
 /** The board picture as it stands at a stop: the parts of that stop and the ones before it, with their stop's index. */

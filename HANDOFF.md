@@ -48,8 +48,8 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Tests
 
-- `npm test`: 232 pass.
-- `npm run e2e`: 351 checks pass (newest: `e2e/class-checks.mjs`).
+- `npm test`: 235 pass.
+- `npm run e2e`: 358 checks pass (newest: `e2e/class-checks.mjs`).
 - Keep both green. From a cloud session the real map services cannot be reached, so the app with real buildings can only be seen through the fixtures.
 
 ## Known gaps
@@ -94,13 +94,13 @@ Reviewed once before writing it down; the review's changes are already worked in
 
 ### Curriculum facts (checked)
 
-- History has **no KMK education standards**; each state has its own curriculum. Common to all states: the KMK exam rules' **operators** in **three levels of demand** (I reproduce: nennen, beschreiben; II apply: erklären, analysieren, vergleichen; III judge: beurteilen, bewerten, erörtern). Each state words its own list slightly differently: use the shared core, state wording later.
+- History has **no KMK education standards**; each state has its own curriculum. Common to all states: the KMK exam requirements' **operators** in **three levels of demand** (Anforderungsbereiche I–III). **Read in full** (third session): EPA Geographie (KMK 1989, as amended 10.02.2005, section 2.2) and the EPA Geschichte operator list (same version, as extracted by TU Dresden, 2022). They are in `src/operators.ts`, 27 per subject. **The level depends on the subject:** `vergleichen` is II in geography and III in history; in history `interpretieren`, `erörtern` and `darstellen` are "übergeordnet" (all three levels), in geography `erörtern` is III and `darstellen` I. `zusammenfassen` is only in the history list; `lokalisieren` is not in geography's verb list but in its description of level I. States adapt these lists for lower secondary: compare with each state's own list when reading its curriculum.
 - Geography: the DGfG's education standards (2020), not the KMK's.
 - Physics: KMK standards for the intermediate school certificate (2004, revised version 2024). Maths: KMK 2003 (whether there is a newer version is not checked).
 
 ### Parts to build
 
-1. **Lesson format v2.** A `v` field; old links and files keep opening. A stop gets a kind: `view` (today's), `image`, `gallery`, `split` (then and now, picture and model), `video`, `text`, `table`. Pictures are stored as short IDs (Commons file name, museum object ID) with their credit, not as full URLs, so the link stays short. Over the link limit: the lesson file.
+1. **Lesson format v2.** A `v` field; old links and files keep opening. *(Built in step 1, except the kinds: they come with step 3, when the first stop that isn't a view exists.)* A stop gets a kind: `view` (today's), `image`, `gallery`, `split` (then and now, picture and model), `video`, `text`, `table`. Pictures are stored as short IDs (Commons file name, museum object ID) with their credit, not as full URLs, so the link stays short. Over the link limit: the lesson file.
 2. **Tasks with operator and level.** Each task names its operator and level (I–III). A lesson climbs from I to III and ends with a written task for the exercise book. Age sets which operators, how many stops, how long the writing task is. Example, a castle: I describe the location on the model; II explain why here (steepness, view); II compare with a second castle; II analyse a charter or seal; III judge whether the location gave protection or power.
 3. **Board picture in stages.** Each stop adds one part; the teacher can show the expected answers (*Erwartungshorizont*) step by step.
 4. **Teacher's sheet: criteria, not model answers.** Without an AI service, the app cannot write true model answers for level II–III. It lists what a good answer contains (e.g. "uses two observations from the model", "names the source and its date"), taken from the template and the chosen objects. Facts in a ready-made lesson are checked by a second reader before it ships.
@@ -111,9 +111,15 @@ Reviewed once before writing it down; the review's changes are already worked in
 
 ### Build order
 
-1. ~~Lesson format v2 + class mode (large task, board picture in stages, operator and level per task).~~ **Built** (5 December, third session): `src/operators.ts` (12 operators in three levels, four languages, with a pupil's hint), new optional parts of a stop `op`, `board`, `expect` (link: positions 5–7 of a stop's array, empty ones at the end dropped; file `version: 2`; old links and files open), player (level, operator and hint; board picture up to the stop shown; expected answer behind a button; "Projector view": `data-projector` on the app, card on the left in large type, panel, buttons, notice and mouse hint hidden, full screen where allowed), editor (operator picker by level, board part, expected answer; path of levels below the stops, with a note when no level III). "Our town in 3D" has all three parts and ends with a level III task. Tests: 232 unit, 351 browser checks (new `e2e/class-checks.mjs`). Not done: per-age operator sets (comes with the generator).
+1. ~~Lesson format v2 + class mode (large task, board picture in stages, operator and level per task).~~ **Built** (5 December, third session), then reviewed and corrected the same day:
+   - `src/operators.ts`: the KMK's operator lists for geography and history, 27 each (37 verbs), with the level per subject (`levelOf`), four languages, a pupil's hint (a history-only hint where the operator asks for more there: `vergleichen`, `darstellen`). The first version had 12 operators with one level each, which was wrong for history (`vergleichen`, `erörtern`).
+   - Lesson: `subject` (`geo` | `hist`; none = geography) and `lang` (the language it is written in; set from the app's language when the first stop is added, from the template's for ready-made lessons); the player and editor show operators in the lesson's language with the subject's level. Stop: optional `op`, `board`, `expect`. Link: `{ v: 2, t, sj, l, s }`, a stop as `[title, task, view, check, op, board, expect]` with empty ends dropped; file `version: 2` with `subject`, `lang`. Old links and files open. "Our town in 3D" (7 stops, all parts) makes a link of about 2,000 characters.
+   - Player: level, operator and hint; board picture up to the stop shown, newest part bold, foldable; expected answer behind a button, hidden again on the next stop; "Projector view" (`data-projector` on the app: card on the left in large type, panel, buttons, notice and mouse hint hidden, full screen where allowed; checked at 1024 × 768, 1280 × 800 and 1440 × 900); Page Down / Page Up (presenter's clicker) anywhere, arrow keys on the card.
+   - Editor: subject picker; operator picker with the subject's list by level (and "all three"), an operator the list lacks stays and says so; board part; expected answer; the lesson's levels below the stops, with a note when no task judges (level III or all three).
+   - Landing page, about page ("In class") and README describe teaching with the projector.
+   - **Not done in step 1:** stop kinds (moved to step 3); operator sets by age (comes with the generator); a private view of the expected answers for the teacher (the printed teacher's sheet in step 2 covers it).
 2. Print choices at the start: worksheet, board picture, teacher's sheet.
-3. Topic list + Wikidata/Commons layer: castles first, with the place check and credits.
+3. Topic list + Wikidata/Commons layer: castles first, with the place check and credits. With it, the stop kinds of the lesson format (image first), now that a stop can show more than a view.
 4. Topic-pack workflow with museum-digital, DDB and Europeana.
 5. First history lesson "Burgen" and a second geography lesson, each checked against the three states' curricula read in full.
 6. Clips (camera flights, Commons videos), then physics and maths.
@@ -125,9 +131,13 @@ Reviewed once before writing it down; the review's changes are already worked in
 - Pictures make links longer: IDs only, and fall back to the lesson file.
 - CC BY-SA: only show pictures unchanged (no crops baked into new files) to keep it simple.
 - School laptops and weak Wi-Fi: topic packs and the service worker keep a lesson usable.
+- Expected answers travel in the lesson link (and file): whoever has the link can show them. Asked the owner (5 December) whether to add a link for the class without them.
+- Reading the states' curricula needs their sites in the session's network: `www.kmk.org` and `tu-dresden.de` are allowed (5 December); `www.lehrplanplus.bayern.de`, `www.bildungsplaene-bw.de` and `www.schulentwicklung.nrw.de` are not yet.
 
 ## Curriculum sources looked at
 
+- KMK exam requirements (EPA) for geography, 1989 as amended 10.02.2005: read in full (operators, section 2.2).
+- KMK exam requirements (EPA) for history, same version: its operator list, as extracted by TU Dresden (2022), read in full.
 - Education standards for geography (DGfG, 2020 edition).
 - Baden-Württemberg, geography classes 5 and 6 (Alps and North Sea coast units).
 - Bavaria, Gymnasium class 5 (low mountain ranges, coast, coastal protection).

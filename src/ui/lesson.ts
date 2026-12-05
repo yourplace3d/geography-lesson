@@ -6,11 +6,11 @@
  * A lesson leaves the device as a link or as a file, when the teacher asks for one.
  */
 
-import { lang, t } from '../i18n';
-import { LEVEL_MARK, OPERATORS, operatorById, type Level } from '../operators';
+import { lang, MESSAGES, t, type Lang } from '../i18n';
+import { hintOf, judges, LEVEL_MARK, levelOf, operatorById, operatorsFor, SPANS, SUBJECTS, type Operator, type Subject } from '../operators';
 import { count } from '../count';
 import { formatCheck, judge, parseCheck, withoutPin, type Check, type PinAnswer } from '../lesson';
-import { BOARD_MAX, boardUpTo, EXPECT_MAX, levelPath } from '../lesson';
+import { BOARD_MAX, boardUpTo, EXPECT_MAX, lessonSubject, levelPath } from '../lesson';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
 
 export interface LessonHost {
@@ -133,10 +133,15 @@ export class LessonController {
     const op = operatorById(stop.op);
     $('lesson-op').hidden = !op;
     if (op) {
-      $('lesson-level').textContent = t.levelShort(LEVEL_MARK[op.level]);
-      $('lesson-level').dataset.level = String(op.level);
-      $('lesson-op-name').textContent = op.name[lang];
-      $('lesson-op-hint').textContent = op.hint[lang];
+      // the operator in the lesson's language and with its level in the lesson's subject
+      const subject = lessonSubject(p.lesson);
+      const words = p.lesson.lang ?? lang;
+      const level = levelOf(op, subject);
+      $('lesson-level').hidden = !level;
+      $('lesson-level').textContent = level ? MESSAGES[words].levelShort(LEVEL_MARK[level]) : '';
+      $('lesson-level').dataset.level = String(level ?? '');
+      $('lesson-op-name').textContent = op.name[words];
+      $('lesson-op-hint').textContent = hintOf(op, subject, words);
     }
     $('lesson-expect').hidden = !stop.expect;
     $('lesson-expect-text').textContent = stop.expect ?? '';
@@ -192,8 +197,8 @@ export class LessonController {
   private setProjector(on: boolean): void {
     this.big = on;
     const b = $('lesson-projector');
+    // the button says what it does next ("Leave projector view"), so it is no toggle with a pressed state
     b.textContent = on ? t.projectorOff : t.projectorOn;
-    b.setAttribute('aria-pressed', String(on));
     this.host.projector(on);
   }
 
@@ -239,6 +244,25 @@ export class LessonController {
     });
     $('lesson-projector').textContent = t.projectorOn;
     $('lesson-projector').addEventListener('click', () => this.setProjector(!this.big));
+    // a presenter's clicker sends Page Down and Page Up; on the card's buttons the arrow keys do the same
+    document.addEventListener('keydown', (e) => {
+      const p = this.play;
+      if (!p || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      const onCard = !target || target === document.body || !!target.closest('#lesson-bar');
+      const by = e.key === 'PageDown' || (onCard && e.key === 'ArrowRight') ? 1 : e.key === 'PageUp' || (onCard && e.key === 'ArrowLeft') ? -1 : 0;
+      if (!by) return;
+      e.preventDefault();
+      this.goTo(p.index + by);
+    });
+    const subject = $<HTMLSelectElement>('lesson-subject');
+    subject.replaceChildren(...SUBJECTS.map((s) => el('option', { value: s, textContent: t.subjects[s] })));
+    subject.addEventListener('change', () => {
+      this.draft = { ...this.draft, subject: subject.value as Subject };
+      this.saveDraft();
+      this.render();
+    });
     $('lesson-play').addEventListener('click', () => void this.playDraft());
     $('lesson-copy').addEventListener('click', () => void this.copyLink());
     $('lesson-save').addEventListener('click', () => this.saveFile());
@@ -267,7 +291,8 @@ export class LessonController {
       return;
     }
     const stop: Stop = { title: this.host.placeName().slice(0, TITLE_MAX), task: '', view };
-    this.draft = { ...this.draft, stops: [...this.draft.stops, stop] };
+    // a new lesson is written in the language the app is in
+    this.draft = { ...this.draft, lang: this.draft.lang ?? lang, stops: [...this.draft.stops, stop] };
     this.editing = this.draft.stops.length - 1;
     this.changed();
     if (this.host.deviceData()) this.note(t.lessonDeviceData);
@@ -381,11 +406,12 @@ export class LessonController {
     $('lesson-actions').hidden = !has;
     const name = $<HTMLInputElement>('lesson-name');
     if (name.value !== this.draft.title) name.value = this.draft.title;
+    $<HTMLSelectElement>('lesson-subject').value = lessonSubject(this.draft);
     $('lesson-stops').replaceChildren(...stops.map((s, i) => this.item(s, i)));
     const path = levelPath(this.draft);
     const levels = $('lesson-levels');
     levels.hidden = !path.length;
-    levels.textContent = path.length ? [t.lessonLevels(path.map((l) => LEVEL_MARK[l]).join(' → ')), path.includes(3) ? '' : t.lessonNoLevel3].filter(Boolean).join(' ') : '';
+    levels.textContent = path.length ? [t.lessonLevels(path.map((l) => LEVEL_MARK[l]).join(' → ')), path.some(judges) ? '' : t.lessonNoLevel3].filter(Boolean).join(' ') : '';
   }
 
   private item(stop: Stop, i: number): HTMLLIElement {
@@ -420,8 +446,13 @@ export class LessonController {
     );
     const check = parseCheck(stop.check);
     const op = operatorById(stop.op);
+    const subject = lessonSubject(this.draft);
+    const words: Lang = this.draft.lang ?? lang;
     if (!open) {
-      if (op) li.append(el('p', { class: 'lesson-op-preview' }, el('span', { class: 'lesson-level', textContent: LEVEL_MARK[op.level] }), ` ${op.name[lang]}`));
+      if (op) {
+        const level = levelOf(op, subject);
+        li.append(el('p', { class: 'lesson-op-preview' }, ...(level ? [el('span', { class: 'lesson-level', textContent: LEVEL_MARK[level] }), ' '] : []), op.name[words]));
+      }
       if (stop.task) li.append(el('p', { class: 'lesson-task-preview' }, stop.task));
       if (check) li.append(el('p', { class: 'lesson-check-preview' }, `✓ ${this.checkLabel(check)}`));
       return li;
@@ -458,11 +489,17 @@ export class LessonController {
     const opPick = el('select', { class: 'lesson-edit-op' });
     opPick.setAttribute('aria-label', t.opLabel);
     opPick.append(el('option', { value: '', textContent: t.opNone, selected: !op }));
-    for (const level of [1, 2, 3] as Level[]) {
-      const group = el('optgroup', { label: t.levelGroups[level - 1] });
-      for (const o of OPERATORS.filter((x) => x.level === level)) group.append(el('option', { value: o.id, textContent: o.name[lang], selected: o.id === op?.id }));
+    // the subject's list, by level, in the lesson's language: as the class will see it
+    const list = operatorsFor(subject);
+    SPANS.forEach((span, k) => {
+      const ops = list.filter((o) => levelOf(o, subject) === span);
+      if (!ops.length) return;
+      const group = el('optgroup', { label: MESSAGES[words].levelGroups[k] });
+      group.append(...ops.map((o: Operator) => el('option', { value: o.id, textContent: o.name[words], selected: o.id === op?.id })));
       opPick.append(group);
-    }
+    });
+    // an operator the subject's list doesn't have stays chosen, and says so
+    if (op && !levelOf(op, subject)) opPick.append(el('option', { value: op.id, textContent: t.opNotInList(op.name[words]), selected: true }));
     opPick.addEventListener('change', () => {
       const { op: _drop, ...rest } = this.draft.stops[i];
       void _drop;
@@ -471,6 +508,7 @@ export class LessonController {
       this.render();
     });
     const opRow = el('label', { class: 'lesson-check-edit' }, el('span', {}, t.opLabel), opPick);
+    const opSource = el('p', { class: 'lesson-op-source' }, t.opSource);
     const board = el('textarea', { class: 'lesson-edit-board', maxLength: BOARD_MAX, rows: 2, value: stop.board ?? '', placeholder: t.boardHint });
     board.setAttribute('aria-label', t.boardLabel);
     board.addEventListener('input', () => this.update(i, { board: board.value }, false));
@@ -478,7 +516,7 @@ export class LessonController {
     expect.setAttribute('aria-label', t.expectLabel);
     expect.addEventListener('input', () => this.update(i, { expect: expect.value }, false));
     const labelled = (text: string, field: HTMLElement) => el('label', { class: 'lesson-field' }, el('span', {}, text), field);
-    li.append(el('div', { class: 'lesson-editor' }, title, opRow, task, checkRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
+    li.append(el('div', { class: 'lesson-editor' }, title, opRow, opSource, task, checkRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
     return li;
   }
 

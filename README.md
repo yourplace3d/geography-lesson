@@ -34,6 +34,19 @@ geography education standards' local-area topics.
 A stop on Public transport, Homes or Income shows its data only if the class loads the same data: the link
 never carries a file, and the builder says so when such a stop is added.
 
+**Class mode** (one projector, a class without devices): a stop can also name its task's **operator** and
+hold a **board part** and an **expected answer**; a lesson names its **subject** and its **language**.
+Operators and their levels of demand (AFB I–III) are the KMK's lists for geography and for history (exam
+requirements, 1989 as amended 2005; `src/operators.ts`): the level depends on the subject (`vergleichen` is
+II in geography, III in history; in history `interpretieren`, `erörtern` and `darstellen` ask for all three).
+The player shows the operator in the lesson's language with its level and a one-line hint, builds the board
+picture up to the stop shown, keeps the expected answer behind a button, and has a projector view (large
+type, the card beside the model, the panel away). Page Down and Page Up (a presenter's clicker) move between
+stops, and so do the arrow keys on the card. In the link a stop is an array by position
+(`[title, task, view, check, op, board, expect]`, empty ends dropped) and the lesson carries `v`, `sj`
+(subject) and `l` (language); the file has `version: 2`, `subject` and `lang`. Older links and files open:
+without a subject a lesson is geography, without a language it shows in the viewer's.
+
 ## Counting
 
 Per day, counts only (`src/count.ts`): visits (`new`: a browser seen for the first time; `back`: the

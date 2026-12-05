@@ -94,7 +94,7 @@
           <div class="lesson-nav">
             <button type="button" class="btn" id="lesson-back" data-t="lessonBack">‹ Back</button>
             <button type="button" class="btn btn-primary" id="lesson-next" data-t="lessonNext">Next ›</button>
-            <button type="button" class="btn" id="lesson-projector" aria-pressed="false">Projector view</button>
+            <button type="button" class="btn" id="lesson-projector">Projector view</button>
             <button type="button" class="link-btn" id="lesson-edit" data-t="lessonChange">Change this lesson</button>
           </div>
         </section>
@@ -193,6 +193,7 @@
             <p class="route-note" id="lesson-intro" data-t="lessonIntro">Set up a view, add it as a stop, and write a task for it. The stops in order are your lesson: one link for the class.</p>
             <div id="lesson-built" hidden>
               <input type="text" class="lesson-name" id="lesson-name" autocomplete="off" placeholder="Title of the lesson" aria-label="Title of the lesson" data-t-attr="placeholder:lessonName;aria-label:lessonName" />
+              <label class="lesson-check-edit lesson-subject"><span data-t="subjectLabel">Subject</span><select class="lesson-edit-subject" id="lesson-subject"></select></label>
               <ol class="lesson-stops" id="lesson-stops"></ol>
               <p class="route-note lesson-levels" id="lesson-levels" hidden></p>
             </div>

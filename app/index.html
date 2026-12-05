@@ -75,6 +75,13 @@
           <p class="lesson-count" id="lesson-count"></p>
           <h2 class="lesson-stop-title" id="lesson-stop-title"></h2>
           <p class="lesson-task" id="lesson-task"></p>
+          <div class="lesson-check" id="lesson-check" hidden>
+            <p class="lesson-check-hint" id="lesson-check-hint"></p>
+            <div class="lesson-check-row">
+              <button type="button" class="btn" id="lesson-check-btn" data-t="checkButton">Check my answer</button>
+              <p class="lesson-check-result" id="lesson-check-result" role="status" aria-live="polite"></p>
+            </div>
+          </div>
           <div class="lesson-nav">
             <button type="button" class="btn" id="lesson-back" data-t="lessonBack">‹ Back</button>
             <button type="button" class="btn btn-primary" id="lesson-next" data-t="lessonNext">Next ›</button>

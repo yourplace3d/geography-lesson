@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, type Lesson } from '../src/lesson';
+import { cleanLesson, formatCheck, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutPin, type Lesson } from '../src/lesson';
 
 const b64url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const view = (i: number) => `lat=${(47.4 + i / 100).toFixed(5)}&lon=10.98000&km=4&ex=2&ct=1&cam=30.5,55,5200,0,${i * 10}&dl=steep&im=S2B_32TPT_2026091${i % 10}_0`;
@@ -77,5 +77,39 @@ describe('a lesson', () => {
     expect(moveStop(l, 2, -1).stops.map((s) => s.title[5])).toEqual(['1', '3', '2']);
     expect(moveStop(l, 0, -1)).toBe(l);
     expect(moveStop(l, 2, 1)).toBe(l);
+  });
+});
+
+describe('checked tasks', () => {
+  const view = 'lat=48.77650&lon=9.17720&km=2&ex=1.5&pin=48.77700,9.17800';
+
+  it('reads and writes a check as a short string, and drops anything else', () => {
+    expect(parseCheck('h')).toEqual({ kind: 'high' });
+    expect(parseCheck('l')).toEqual({ kind: 'low' });
+    expect(parseCheck('p:48.77700,9.17800,100')).toEqual({ kind: 'spot', lat: 48.777, lon: 9.178, radius: 100 });
+    for (const bad of ['x', 'p:91,0,100', 'p:48,9,5', 'p:48,9', 7, null]) expect(parseCheck(bad)).toBeNull();
+    expect(formatCheck({ kind: 'spot', lat: 48.777, lon: 9.178, radius: 100 })).toBe('p:48.77700,9.17800,100');
+  });
+
+  it('judges the pin: near enough to the highest or lowest point, or within the spot’s radius', () => {
+    const range = { min: 200, max: 400 };
+    expect(heightTolerance(200, 400)).toBe(20);
+    expect(heightTolerance(10, 12)).toBe(3);
+    expect(judge({ kind: 'high' }, { ...range, elevation: 385 })).toEqual({ ok: true });
+    expect(judge({ kind: 'high' }, { ...range, elevation: 300 })).toEqual({ ok: false, reason: 'higher' });
+    expect(judge({ kind: 'low' }, { ...range, elevation: 215 })).toEqual({ ok: true });
+    expect(judge({ kind: 'low' }, { ...range, elevation: 260 })).toEqual({ ok: false, reason: 'lower' });
+    const spot = { kind: 'spot' as const, lat: 48, lon: 9, radius: 100 };
+    expect(judge(spot, { ...range, elevation: 0, distance: 80 })).toEqual({ ok: true });
+    expect(judge(spot, { ...range, elevation: 0, distance: 340 })).toEqual({ ok: false, reason: 'far', distance: 340 });
+  });
+
+  it('keeps a check through the link and the file; a stop with a check gives away no pin', async () => {
+    const lesson = { title: 'Relief', stops: [{ title: 'Höchster Punkt', task: 'Setze die Nadel.', view: withoutPin(view), check: 'h' }, { title: 'Ohne', task: '', view }] };
+    expect(lesson.stops[0].view).not.toContain('pin=');
+    expect(lesson.stops[0].view).toContain('lat=48.77650');
+    expect(await unpackLesson(await packLesson(lesson))).toEqual(lesson);
+    expect(parseLessonFile(lessonFile(lesson))).toEqual(lesson);
+    expect(cleanLesson({ s: [['a', 'b', view, 'nonsense']] })?.stops[0]).toEqual({ title: 'a', task: 'b', view });
   });
 });

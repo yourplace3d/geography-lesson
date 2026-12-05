@@ -58,6 +58,8 @@ describe('ready-made lessons', () => {
     expect(views.filter((v) => v.image)).toHaveLength(1);
     expect(views[6].size).toBe(4000);
     expect(views[6].camera?.distance).toBe(6000);
+    expect(lesson.stops.map((s) => s.check ?? '')).toEqual(['', '', 'h', '', '', '', '']);
+    expect(views[2].pin).toBeNull();
   });
 
   it('makes the satellite stop without a picture when none was found', () => {

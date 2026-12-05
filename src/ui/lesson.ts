@@ -8,6 +8,7 @@
 
 import { t } from '../i18n';
 import { count } from '../count';
+import { formatCheck, judge, parseCheck, withoutPin, type Check, type PinAnswer } from '../lesson';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
 
 export interface LessonHost {
@@ -23,6 +24,12 @@ export interface LessonHost {
   playing(on: boolean): void;
   /** the view shows data loaded on this device (a timetable, values per area), which a link can't carry */
   deviceData(): boolean;
+  /** where the pin is, if someone put it somewhere (null: at the centre, as it starts) */
+  pin(): { lat: number; lon: number } | null;
+  /** the ground under the pin and the square's range, with the distance to a spot; null before a model is ready */
+  answer(spot: { lat: number; lon: number } | null): PinAnswer | null;
+  /** a distance in the visitor's units ("120 m") */
+  distance(m: number): string;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -114,6 +121,10 @@ export class LessonController {
     $('lesson-stop-title').hidden = !stop.title;
     $('lesson-task').textContent = stop.task;
     $('lesson-task').hidden = !stop.task;
+    const check = parseCheck(stop.check);
+    $('lesson-check').hidden = !check;
+    if (check) $('lesson-check-hint').textContent = check.kind === 'high' ? t.checkHintHigh : check.kind === 'low' ? t.checkHintLow : t.checkHintSpot;
+    if (moved) this.result('');
     $<HTMLButtonElement>('lesson-back').disabled = i === 0;
     $<HTMLButtonElement>('lesson-next').disabled = i === p.lesson.stops.length - 1;
     const hash = `#${lessonHash(p.code, i)}`;
@@ -136,6 +147,33 @@ export class LessonController {
     this.render();
   }
 
+  /** The class asks whether the pin is on the answer. */
+  private checkAnswer(): void {
+    const p = this.play;
+    const check = p ? parseCheck(p.lesson.stops[p.index].check) : null;
+    if (!check) return;
+    if (!this.host.pin()) {
+      this.result(t.checkNoPin);
+      return;
+    }
+    const a = this.host.answer(check.kind === 'spot' ? check : null);
+    if (!a) return;
+    const v = judge(check, a);
+    if (v.ok) this.result(t.checkRight, true);
+    else this.result(v.reason === 'higher' ? t.checkHigher : v.reason === 'lower' ? t.checkLower : t.checkFar(this.host.distance(v.distance ?? 0)));
+  }
+
+  /** The pin moved: an earlier verdict no longer holds. */
+  pinMoved(): void {
+    if (this.play) this.result('');
+  }
+
+  private result(message: string, ok = false): void {
+    const r = $('lesson-check-result');
+    r.textContent = message;
+    r.dataset.ok = ok ? 'yes' : message ? 'no' : '';
+  }
+
   // ------------------------------------------------------------------ building
 
   private bind(): void {
@@ -143,6 +181,7 @@ export class LessonController {
     $('lesson-back').addEventListener('click', () => this.play && this.goTo(this.play.index - 1));
     $('lesson-next').addEventListener('click', () => this.play && this.goTo(this.play.index + 1));
     $('lesson-edit').addEventListener('click', () => this.stop());
+    $('lesson-check-btn').addEventListener('click', () => this.checkAnswer());
     $('lesson-play').addEventListener('click', () => void this.playDraft());
     $('lesson-copy').addEventListener('click', () => void this.copyLink());
     $('lesson-save').addEventListener('click', () => this.saveFile());
@@ -311,8 +350,10 @@ export class LessonController {
         tool('lesson-del', '✕', t.lessonRemoveStop, () => this.remove(i)),
       ),
     );
+    const check = parseCheck(stop.check);
     if (!open) {
       if (stop.task) li.append(el('p', { class: 'lesson-task-preview' }, stop.task));
+      if (check) li.append(el('p', { class: 'lesson-check-preview' }, `✓ ${this.checkLabel(check)}`));
       return li;
     }
     const title = el('input', { type: 'text', class: 'lesson-edit-title', maxLength: TITLE_MAX, value: stop.title, placeholder: t.lessonStopTitle });
@@ -333,8 +374,48 @@ export class LessonController {
       this.editing = null;
       this.render();
     });
-    li.append(el('div', { class: 'lesson-editor' }, title, task, el('div', { class: 'lesson-editor-actions' }, retake, done)));
+    const pick = el('select', { class: 'lesson-edit-check' });
+    pick.setAttribute('aria-label', t.checkLabel);
+    const options: [string, string][] = [
+      ['', t.checkNone],
+      ['h', t.checkHigh],
+      ['l', t.checkLow],
+      ['p', t.checkSpot],
+    ];
+    for (const [value, label] of options) pick.append(el('option', { value, label, textContent: label, selected: (check?.kind === 'spot' ? 'p' : (stop.check ?? '')) === value }));
+    pick.addEventListener('change', () => this.setCheck(i, pick.value));
+    const checkRow = el('label', { class: 'lesson-check-edit' }, el('span', {}, t.checkLabel), pick);
+    li.append(el('div', { class: 'lesson-editor' }, title, task, checkRow, el('div', { class: 'lesson-editor-actions' }, retake, done)));
     return li;
+  }
+
+  private checkLabel(c: Check): string {
+    return c.kind === 'high' ? t.checkHigh : c.kind === 'low' ? t.checkLow : t.checkSpotSet(this.host.distance(c.radius));
+  }
+
+  /** Give a stop a check (or none). A spot is where the pin is now; the stop's view then starts without the pin. */
+  private setCheck(index: number, value: string): void {
+    const stop = this.draft.stops[index];
+    if (!value) {
+      const { check: _drop, ...rest } = stop;
+      void _drop;
+      this.draft = { ...this.draft, stops: this.draft.stops.map((s, i) => (i === index ? rest : s)) };
+      this.saveDraft();
+      this.render();
+      return;
+    }
+    let check: Check;
+    if (value === 'p') {
+      const pin = this.host.pin();
+      if (!pin) {
+        this.note(t.checkSpotNeedsPin);
+        this.render();
+        return;
+      }
+      check = { kind: 'spot', lat: pin.lat, lon: pin.lon, radius: 100 };
+    } else check = { kind: value === 'h' ? 'high' : 'low' };
+    this.note(value === 'p' ? t.checkSpotSaved(this.host.distance(100)) : '');
+    this.update(index, { check: formatCheck(check), view: withoutPin(stop.view) });
   }
 
   // ------------------------------------------------------------------ this device

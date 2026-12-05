@@ -2366,3 +2366,67 @@ a.fab {
 .ready-item .btn {
   margin-top: 10px;
 }
+
+/* checked tasks: the class puts the pin on the answer */
+.lesson-check {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.lesson-check-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.lesson-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+.lesson-check-result {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lesson-check-result[data-ok='yes'] {
+  color: #2f7d32;
+}
+
+.lesson-check-result[data-ok='no'] {
+  color: var(--accent-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .lesson-check-result[data-ok='yes'] {
+    color: #7cc47f;
+  }
+}
+
+.lesson-check-preview {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.lesson-check-edit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.lesson-edit-check {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 6px;
+}

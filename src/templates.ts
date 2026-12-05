@@ -28,6 +28,8 @@ export interface StopTemplate {
   layers?: Layers;
   /** the latest clear satellite picture under the model, when one can be found */
   satellite?: boolean;
+  /** a task the app checks with the pin: the highest or the lowest point of the square */
+  check?: 'h' | 'l';
   /** the camera: compass direction it looks from (0 = from the south, north at the top), tilt from straight down, and how far out (1 = the whole square) */
   camera: { azimuth: number; tilt: number; zoom: number };
 }
@@ -95,9 +97,10 @@ const HOME_TOWN: LessonTemplate = {
     {
       title: { de: 'Höhen und Tiefen', en: 'Ups and downs' },
       task: {
-        de: 'Die Höhen sind dreifach überhöht. Wo ist der höchste, wo der tiefste Punkt? Wo liegen die Höhenlinien eng beieinander, und was bedeutet das?',
-        en: 'The heights are shown three times taller. Where is the highest point, where the lowest? Where are the contour lines close together, and what does that mean?',
+        de: 'Die Höhen sind dreifach überhöht. Setze die Nadel auf den höchsten Punkt und prüfe. Dann: Wo liegen die Höhenlinien eng beieinander, und was bedeutet das?',
+        en: 'The heights are shown three times taller. Put the pin on the highest point and check. Then: where are the contour lines close together, and what does that mean?',
       },
+      check: 'h',
       exaggeration: 3,
       contours: true,
       camera: { azimuth: 20, tilt: 62, zoom: 0.9 },
@@ -186,7 +189,7 @@ export function adaptTemplate(template: LessonTemplate, center: LngLat, lang: Te
       image: s.satellite ? (opts.image ?? null) : null,
       camera: { azimuth: s.camera.azimuth, tilt: s.camera.tilt, distance: Math.round(opts.distance(size) * s.camera.zoom), targetE: 0, targetN: 0 },
     });
-    return { title: s.title[lang].slice(0, TITLE_MAX), task: s.task[lang].slice(0, TASK_MAX), view };
+    return { title: s.title[lang].slice(0, TITLE_MAX), task: s.task[lang].slice(0, TASK_MAX), view, ...(s.check ? { check: s.check } : {}) };
   });
   const title = opts.place ? `${template.title[lang]}: ${opts.place}` : template.title[lang];
   return { title: title.slice(0, TITLE_MAX), stops };

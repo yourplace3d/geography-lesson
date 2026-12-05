@@ -15,6 +15,62 @@ export interface Stop {
   task: string;
   /** the view, as encodeState writes it */
   view: string;
+  /** a task the app checks with the pin (see Check); none if absent */
+  check?: string;
+}
+
+/**
+ * A checked task: the class puts the pin on the answer and the app says whether it's right.
+ * Written as a short string, the same in the link and the file:
+ * `h` the highest point of the square, `l` the lowest, `p:<lat>,<lon>,<metres>` a spot the teacher chose.
+ */
+export type Check = { kind: 'high' } | { kind: 'low' } | { kind: 'spot'; lat: number; lon: number; radius: number };
+
+export const SPOT_RADII = [50, 100, 250] as const;
+
+export function parseCheck(raw: unknown): Check | null {
+  if (raw === 'h') return { kind: 'high' };
+  if (raw === 'l') return { kind: 'low' };
+  const m = typeof raw === 'string' ? /^p:(-?\d{1,2}(?:\.\d{1,6})?),(-?\d{1,3}(?:\.\d{1,6})?),(\d{1,4})$/.exec(raw) : null;
+  if (!m) return null;
+  const [lat, lon, radius] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || radius < 10 || radius > 2000) return null;
+  return { kind: 'spot', lat, lon, radius };
+}
+
+export function formatCheck(c: Check): string {
+  if (c.kind === 'high') return 'h';
+  if (c.kind === 'low') return 'l';
+  return `p:${c.lat.toFixed(5)},${c.lon.toFixed(5)},${Math.round(c.radius)}`;
+}
+
+/** What the app knows about the pin when the class checks an answer. */
+export interface PinAnswer {
+  /** ground height under the pin, and the lowest and highest in the square (m) */
+  elevation: number;
+  min: number;
+  max: number;
+  /** metres from the pin to the teacher's spot (spot checks only) */
+  distance?: number;
+}
+
+export type Verdict = { ok: true } | { ok: false; reason: 'higher' | 'lower' | 'far'; distance?: number };
+
+/** How far from the highest (or lowest) point still counts: a tenth of the height range, at least 3 m. */
+export const heightTolerance = (min: number, max: number): number => Math.max(3, 0.1 * (max - min));
+
+export function judge(check: Check, a: PinAnswer): Verdict {
+  if (check.kind === 'high') return a.elevation >= a.max - heightTolerance(a.min, a.max) ? { ok: true } : { ok: false, reason: 'higher' };
+  if (check.kind === 'low') return a.elevation <= a.min + heightTolerance(a.min, a.max) ? { ok: true } : { ok: false, reason: 'lower' };
+  const d = a.distance ?? Infinity;
+  return d <= check.radius ? { ok: true } : { ok: false, reason: 'far', distance: d };
+}
+
+/** A view without its pin: a checked stop starts with the pin back at the centre, so it gives nothing away. */
+export function withoutPin(view: string): string {
+  const p = new URLSearchParams(view);
+  p.delete('pin');
+  return p.toString().replace(/%2C/g, ',');
 }
 
 export interface Lesson {
@@ -39,9 +95,12 @@ const text = (v: unknown, max: number): string =>
 
 /** A stop from anything read from a link or a file, or null if its view isn't one. */
 function cleanStop(raw: unknown): Stop | null {
-  const [title, task, view] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [(raw as Stop).title, (raw as Stop).task, (raw as Stop).view] : [];
+  const [title, task, view, check] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [(raw as Stop).title, (raw as Stop).task, (raw as Stop).view, (raw as Stop).check] : [];
   if (typeof view !== 'string' || view.length > VIEW_MAX || !decodeState(view).center) return null;
-  return { title: text(title, TITLE_MAX), task: text(task, TASK_MAX), view };
+  const stop: Stop = { title: text(title, TITLE_MAX), task: text(task, TASK_MAX), view };
+  const c = parseCheck(check);
+  if (c) stop.check = formatCheck(c);
+  return stop;
 }
 
 /** A lesson from anything read from a link or a file: only what is valid, or null if no stop is. */
@@ -94,7 +153,7 @@ async function pipe(bytes: Uint8Array, stream: Duplex): Promise<Uint8Array> {
 
 /** The lesson as a link code: "z…" deflated, or "j…" plain where the browser can't deflate. */
 export async function packLesson(lesson: Lesson): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify({ t: lesson.title, s: lesson.stops.map((s) => [s.title, s.task, s.view]) }));
+  const bytes = new TextEncoder().encode(JSON.stringify({ t: lesson.title, s: lesson.stops.map((s) => (s.check ? [s.title, s.task, s.view, s.check] : [s.title, s.task, s.view])) }));
   const C = streams.CompressionStream;
   if (C) {
     try {

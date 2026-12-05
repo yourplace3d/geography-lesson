@@ -8,6 +8,7 @@
 - Ready-made lessons: pick one, search your place, and the lesson is made for it, after a check that the place fits (a town lesson needs a town). The first: "Our town in 3D" (Unser Ort in 3D), seven stops from orientation and the map view through relief, steep streets, water and green and land use on the satellite image to the town in its region, in German and English.
 - Counting, numbers only: visits, lessons made and opened, ready-made lessons used, per day. The about page says what is counted.
 - Fixed: on a wide screen the playing lesson's card covered the place's name in the panel; it now stands beside the panel.
+- Checked tasks: a stop can ask the class to put the pin on the highest point, the lowest point, or a spot the teacher chose (within 100 m). "Check my answer" says "Right!" or gives a hint (higher ground, lower ground, how far away). A checked stop starts without the pin, so it gives nothing away. "Our town in 3D" checks the highest point at stop 3.
 - Adding a stop on Public transport, Homes or Income now says that the class sees it without data loaded on this device.
 
 ## Unreleased (1.0)

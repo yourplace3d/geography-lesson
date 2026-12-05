@@ -70,6 +70,8 @@ const debug = {
   notice: () => (notice.visible ? $('notice-text').textContent : null),
   source: '' as '' | 'tiles' | 'overpass',
   pin: () => model?.pinInfo() ?? null,
+  /** ground height (m) at a point, metres E and N from the centre (for tests) */
+  elevation: (e: number, n: number) => model?.elevationAt(e, n) ?? null,
   pick: (x: number, y: number) => viewer.pick(x, y),
   /** used by tools/video to drive the camera frame by frame */
   setCamera: (c: Parameters<Viewer['setCameraState']>[0]) => viewer.setCameraState(c),
@@ -231,6 +233,19 @@ const lesson = new LessonController({
     updateInsets();
   },
   deviceData: () => state.data === 'transit' || state.data === 'homes' || state.data === 'income',
+  pin: () => state.pin,
+  answer: (spot) => {
+    if (!model || !state.center || debug.stage !== 'ready') return null;
+    const p = model.pinInfo();
+    const s = model.stats();
+    const a: { elevation: number; min: number; max: number; distance?: number } = { elevation: model.elevationAt(p.e, p.n), min: s.minElev, max: s.maxElev };
+    if (spot) {
+      const [e, n] = makeProjector(state.center).toLocal(spot.lon, spot.lat);
+      a.distance = Math.hypot(e - p.e, n - p.n);
+    }
+    return a;
+  },
+  distance: (m) => distance(m),
 });
 const ready = new ReadyLessons({
   place: () => {
@@ -781,6 +796,11 @@ function movePinTo(x: number, y: number): void {
   income?.pinMoved();
   viewer.requestRender();
   writeHash();
+  // in a lesson the pin is the class's answer: no offer to move the square
+  if (lesson.playing) {
+    lesson.pinMoved();
+    return;
+  }
   notice.show(hit.building ? t.pinOnBuilding : t.pinOnSpot, [
     { label: t.centreHere, primary: true, onClick: centreOnPin },
     { label: t.resetPin, onClick: resetPin },

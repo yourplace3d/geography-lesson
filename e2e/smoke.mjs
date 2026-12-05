@@ -20,6 +20,7 @@ import { areaChecks } from './area-checks.mjs';
 import { trafficAnswer } from './fixtures/traffic.mjs';
 import { satelliteChecks } from './satellite-checks.mjs';
 import { makeArchive } from './fixtures/satellite.mjs';
+import { lessonChecks } from './lesson-checks.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -732,6 +733,7 @@ try {
   await transitChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await areaChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await satelliteChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
+  await lessonChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
 
   // ---------------- dark mode, reduced motion
   const dark = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });

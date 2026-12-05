@@ -1,0 +1,337 @@
+/**
+ * Lessons: building one (collect the view shown as a stop, give it a title and a task, put the
+ * stops in order) and playing one (stop 1 of 6, the task, Back and Next).
+ *
+ * The lesson being built is kept on this device only (localStorage), so a reload doesn't lose it.
+ * A lesson leaves the device as a link or as a file, when the teacher asks for one.
+ */
+
+import { t } from '../i18n';
+import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
+
+export interface LessonHost {
+  /** the view shown now, as a link carries it; null before a place is open */
+  view(): string | null;
+  /** show a stop's view */
+  show(view: string): void;
+  /** the name of the place shown, for a new stop's title */
+  placeName(): string;
+  say(message: string, ms?: number): void;
+  save(blob: Blob, name: string): void;
+  /** playing started or stopped: the page shows or hides what a class doesn't need */
+  playing(on: boolean): void;
+}
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const DRAFT_KEY = 'gl:lesson';
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  const { class: cls, ...rest } = props;
+  if (cls) e.className = cls;
+  Object.assign(e, rest);
+  e.append(...children);
+  return e;
+}
+
+export class LessonController {
+  /** the lesson being built */
+  private draft: Lesson = { title: '', stops: [] };
+  /** the stop whose texts are open for editing */
+  private editing: number | null = null;
+  /** the lesson being played, its link code and the stop shown */
+  private play: { lesson: Lesson; code: string; index: number } | null = null;
+
+  constructor(private readonly host: LessonHost) {
+    this.draft = this.readDraft();
+    this.bind();
+    this.render();
+  }
+
+  /** A lesson is being played: the link names the lesson, not the view. */
+  get playing(): boolean {
+    return !!this.play;
+  }
+
+  debugInfo(): unknown {
+    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title } : null };
+  }
+
+  /** Open the lesson a link names (the part after "#"). False if the link isn't a lesson's. */
+  async openLink(hash: string): Promise<boolean> {
+    const link = readLessonHash(hash);
+    if (!link) return false;
+    if (this.play && this.play.code === link.code) {
+      this.goTo(link.index);
+      return true;
+    }
+    const lesson = await unpackLesson(link.code);
+    if (!lesson) {
+      this.host.say(t.lessonBadLink, 6000);
+      return false;
+    }
+    this.start(lesson, link.code, link.index);
+    return true;
+  }
+
+  // ------------------------------------------------------------------ playing
+
+  private start(lesson: Lesson, code: string, index: number): void {
+    this.play = { lesson, code, index: -1 };
+    this.host.playing(true);
+    $('lesson-bar').hidden = false;
+    this.goTo(index);
+  }
+
+  private goTo(index: number): void {
+    const p = this.play;
+    if (!p) return;
+    const i = Math.max(0, Math.min(p.lesson.stops.length - 1, index));
+    const stop = p.lesson.stops[i];
+    const moved = i !== p.index;
+    p.index = i;
+    $('lesson-count').textContent = [p.lesson.title, t.lessonStopOf(i + 1, p.lesson.stops.length)].filter(Boolean).join(' · ');
+    $('lesson-stop-title').textContent = stop.title;
+    $('lesson-stop-title').hidden = !stop.title;
+    $('lesson-task').textContent = stop.task;
+    $('lesson-task').hidden = !stop.task;
+    $<HTMLButtonElement>('lesson-back').disabled = i === 0;
+    $<HTMLButtonElement>('lesson-next').disabled = i === p.lesson.stops.length - 1;
+    const hash = `#${lessonHash(p.code, i)}`;
+    if (hash !== location.hash) history.replaceState(null, '', hash);
+    if (moved) this.host.show(stop.view);
+  }
+
+  /** Leave the player. The lesson played becomes the one being built, so it can be changed. */
+  private stop(): void {
+    const p = this.play;
+    if (!p) return;
+    const same = JSON.stringify(p.lesson) === JSON.stringify(this.draft);
+    if (!same && this.draft.stops.length && !window.confirm(t.lessonReplace)) return;
+    this.play = null;
+    $('lesson-bar').hidden = true;
+    this.draft = p.lesson;
+    this.editing = null;
+    this.saveDraft();
+    this.host.playing(false);
+    this.render();
+  }
+
+  // ------------------------------------------------------------------ building
+
+  private bind(): void {
+    $('lesson-add').addEventListener('click', () => this.add());
+    $('lesson-back').addEventListener('click', () => this.play && this.goTo(this.play.index - 1));
+    $('lesson-next').addEventListener('click', () => this.play && this.goTo(this.play.index + 1));
+    $('lesson-edit').addEventListener('click', () => this.stop());
+    $('lesson-play').addEventListener('click', () => void this.playDraft());
+    $('lesson-copy').addEventListener('click', () => void this.copyLink());
+    $('lesson-save').addEventListener('click', () => this.saveFile());
+    $('lesson-clear').addEventListener('click', () => this.clear());
+    const name = $<HTMLInputElement>('lesson-name');
+    name.maxLength = TITLE_MAX;
+    name.addEventListener('input', () => {
+      this.draft = { ...this.draft, title: name.value };
+      this.saveDraft();
+    });
+    const file = $<HTMLInputElement>('lesson-file');
+    $('lesson-open').addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      const f = file.files?.[0];
+      file.value = '';
+      if (f) void this.openFile(f);
+    });
+  }
+
+  private add(): void {
+    const view = this.host.view();
+    if (!view) return;
+    if (this.draft.stops.length >= MAX_STOPS) {
+      this.note(t.lessonFull(MAX_STOPS));
+      return;
+    }
+    const stop: Stop = { title: this.host.placeName().slice(0, TITLE_MAX), task: '', view };
+    this.draft = { ...this.draft, stops: [...this.draft.stops, stop] };
+    this.editing = this.draft.stops.length - 1;
+    this.changed();
+    $('lesson-stops').querySelector<HTMLInputElement>('.lesson-edit-title')?.focus();
+  }
+
+  private update(index: number, patch: Partial<Stop>, redraw = true): void {
+    this.draft = { ...this.draft, stops: this.draft.stops.map((s, i) => (i === index ? { ...s, ...patch } : s)) };
+    this.saveDraft();
+    if (redraw) this.render();
+  }
+
+  private remove(index: number): void {
+    this.draft = { ...this.draft, stops: this.draft.stops.filter((_, i) => i !== index) };
+    this.editing = null;
+    this.changed();
+  }
+
+  private move(index: number, by: -1 | 1): void {
+    this.draft = moveStop(this.draft, index, by);
+    this.editing = null;
+    this.changed();
+    // the same button again, so a stop can be moved several places by keyboard
+    const item = $('lesson-stops').children[index + by];
+    (item?.querySelector<HTMLButtonElement>(by < 0 ? '.lesson-up:not(:disabled)' : '.lesson-down:not(:disabled)') ?? item?.querySelector<HTMLButtonElement>('.lesson-go'))?.focus();
+  }
+
+  private clear(): void {
+    if (!window.confirm(t.lessonClearAsk)) return;
+    this.draft = { title: '', stops: [] };
+    this.editing = null;
+    this.changed();
+  }
+
+  private changed(): void {
+    this.saveDraft();
+    this.note('');
+    this.render();
+  }
+
+  private async playDraft(): Promise<void> {
+    const lesson = cleanLesson(this.draft);
+    if (!lesson) return;
+    this.draft = lesson;
+    this.start(lesson, await packLesson(lesson), 0);
+  }
+
+  private async link(): Promise<string> {
+    const code = await packLesson(this.draft);
+    return `${location.origin}${location.pathname}#${lessonHash(code, 0)}`;
+  }
+
+  private async copyLink(): Promise<void> {
+    const url = await this.link();
+    const long = url.length > LINK_COMFORT ? ` ${t.lessonLongLink}` : '';
+    try {
+      await navigator.clipboard.writeText(url);
+      this.note(t.lessonCopied + long);
+    } catch {
+      // no clipboard (an old browser, or no permission): show the link to copy by hand
+      const out = $<HTMLInputElement>('lesson-link');
+      out.value = url;
+      out.hidden = false;
+      out.select();
+      this.note(t.lessonCopyByHand + long);
+    }
+  }
+
+  private saveFile(): void {
+    const name = (this.draft.title || t.lessonTitle).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'lesson';
+    this.host.save(new Blob([lessonFile(this.draft)], { type: 'application/json' }), `${name}.lesson.json`);
+  }
+
+  private async openFile(file: File): Promise<void> {
+    const lesson = file.size < 2_000_000 ? parseLessonFile(await file.text()) : null;
+    if (!lesson) {
+      this.note(t.lessonBadFile);
+      return;
+    }
+    if (this.draft.stops.length && !window.confirm(t.lessonReplace)) return;
+    this.draft = lesson;
+    this.editing = null;
+    this.changed();
+    this.host.show(lesson.stops[0].view);
+  }
+
+  private note(message: string): void {
+    $('lesson-note').textContent = message;
+    $('lesson-note').hidden = !message;
+    if (!message) $('lesson-link').hidden = true;
+  }
+
+  // ------------------------------------------------------------------ the list
+
+  private render(): void {
+    const stops = this.draft.stops;
+    const has = stops.length > 0;
+    $('lesson-summary').textContent = has ? t.lessonStops(stops.length) : '';
+    $('lesson-intro').hidden = has;
+    $('lesson-built').hidden = !has;
+    $('lesson-actions').hidden = !has;
+    const name = $<HTMLInputElement>('lesson-name');
+    if (name.value !== this.draft.title) name.value = this.draft.title;
+    $('lesson-stops').replaceChildren(...stops.map((s, i) => this.item(s, i)));
+  }
+
+  private item(stop: Stop, i: number): HTMLLIElement {
+    const count = this.draft.stops.length;
+    const label = stop.title || t.lessonStopN(i + 1);
+    const go = el('button', { type: 'button', class: 'lesson-go', title: t.lessonShowStop }, `${i + 1}. ${label}`);
+    go.addEventListener('click', () => this.host.show(stop.view));
+    const tool = (cls: string, text: string, name: string, on: () => void, disabled = false) => {
+      const b = el('button', { type: 'button', class: `icon-btn lesson-tool ${cls}`, title: name, disabled }, text);
+      b.setAttribute('aria-label', `${name}: ${label}`);
+      b.addEventListener('click', on);
+      return b;
+    };
+    const open = this.editing === i;
+    const edit = tool('lesson-pen', '✎', t.lessonEditStop, () => {
+      this.editing = open ? null : i;
+      this.render();
+    });
+    edit.setAttribute('aria-expanded', String(open));
+    const li = el(
+      'li',
+      { class: 'lesson-stop' },
+      el(
+        'div',
+        { class: 'lesson-row' },
+        go,
+        tool('lesson-up', '↑', t.lessonUp, () => this.move(i, -1), i === 0),
+        tool('lesson-down', '↓', t.lessonDown, () => this.move(i, 1), i === count - 1),
+        edit,
+        tool('lesson-del', '✕', t.lessonRemoveStop, () => this.remove(i)),
+      ),
+    );
+    if (!open) {
+      if (stop.task) li.append(el('p', { class: 'lesson-task-preview' }, stop.task));
+      return li;
+    }
+    const title = el('input', { type: 'text', class: 'lesson-edit-title', maxLength: TITLE_MAX, value: stop.title, placeholder: t.lessonStopTitle });
+    title.setAttribute('aria-label', t.lessonStopTitle);
+    title.addEventListener('input', () => this.update(i, { title: title.value }, false));
+    const task = el('textarea', { class: 'lesson-edit-task', maxLength: TASK_MAX, rows: 4, value: stop.task, placeholder: t.lessonTaskHint });
+    task.setAttribute('aria-label', t.lessonTask);
+    task.addEventListener('input', () => this.update(i, { task: task.value }, false));
+    const retake = el('button', { type: 'button', class: 'btn lesson-retake' }, t.lessonRetake);
+    retake.addEventListener('click', () => {
+      const view = this.host.view();
+      if (!view) return;
+      this.update(i, { view }, false);
+      this.host.say(t.lessonRetaken);
+    });
+    const done = el('button', { type: 'button', class: 'btn btn-primary lesson-done' }, t.lessonDone);
+    done.addEventListener('click', () => {
+      this.editing = null;
+      this.render();
+    });
+    li.append(el('div', { class: 'lesson-editor' }, title, task, el('div', { class: 'lesson-editor-actions' }, retake, done)));
+    return li;
+  }
+
+  // ------------------------------------------------------------------ this device
+
+  private readDraft(): Lesson {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      const lesson = raw ? parseLessonFile(raw) : null;
+      if (lesson) return lesson;
+    } catch {
+      // no storage (private mode): the lesson lives until the page is closed
+    }
+    return { title: '', stops: [] };
+  }
+
+  private saveDraft(): void {
+    try {
+      if (this.draft.stops.length) localStorage.setItem(DRAFT_KEY, lessonFile(this.draft));
+      else localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // see readDraft
+    }
+  }
+}

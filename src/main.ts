@@ -7,6 +7,8 @@ import { loadHeightGrid } from './geo/terrain';
 import { CityModel } from './scene/cityModel';
 import { BUILDING_COLOURS, HEIGHT_RAMP } from './scene/buildingsMesh';
 import { isWebGL2Available, Viewer } from './scene/viewer';
+import { readLessonHash } from './lesson';
+import { LessonController } from './ui/lesson';
 import { clampSize, decodeState, encodeState, samePlace, type AreaSize, type BuildingStyle, type DataLayerId, type Layers, type TrafficKind, type ViewState } from './state';
 import { makePoster, posterFileName } from './ui/poster';
 import { setupSearch } from './ui/search';
@@ -33,6 +35,8 @@ translatePage();
 const app = $('app');
 /** the landing page's title; a loaded place puts its name in the tab instead */
 const HOME_TITLE = document.title;
+/** a lesson link: the view comes from its stops, once the lesson is read */
+const lessonLink = !!readLessonHash(location.hash);
 let state: ViewState = decodeState(location.hash);
 /** Set once this browser has opened a place of its own; until then a shared model ends with an invitation. */
 const OWN_KEY = 'yp:own';
@@ -69,6 +73,7 @@ const debug = {
   setCamera: (c: Parameters<Viewer['setCameraState']>[0]) => viewer.setCameraState(c),
   route: () => route?.debugInfo() ?? null,
   satellite: () => satellite?.debugInfo() ?? null,
+  lesson: () => lesson?.debugInfo() ?? null,
   steep: () => steep?.debugInfo() ?? null,
   traffic: () => traffic?.debugInfo() ?? null,
   transit: () => transit?.debugInfo() ?? null,
@@ -203,6 +208,26 @@ const makeAreas = (layer: AreaLayer): AreaController =>
   });
 const homes = makeAreas('homes');
 const income = makeAreas('income');
+const lesson = new LessonController({
+  view: () => {
+    if (!state.center || !model) return null;
+    writeHash();
+    return encodeState(state);
+  },
+  show: (view) => showView(view),
+  placeName: () => placeLabel || placeNear,
+  say: (message, ms) => toast(message, ms),
+  save: (blob, name) => saveBlob(blob, name),
+  playing: (on) => {
+    if (on) app.dataset.lesson = 'play';
+    else {
+      delete app.dataset.lesson;
+      setSheetOpen(true);
+      writeHash();
+    }
+    updateInsets();
+  },
+});
 
 renderLegend();
 syncControls();
@@ -243,13 +268,20 @@ if (state.image) satellite.restore(state.image, true);
 traffic.setKind(state.traffic);
 traffic.setSpread(state.spread);
 setDataLayer(state.data ?? 'steep');
-if (state.center) {
+if (lessonLink) {
+  setMode('landing');
+  void lesson.openLink(location.hash);
+} else if (state.center) {
   void loadPlace(state.center, { camera: state.camera });
 } else {
   setMode('landing');
 }
 
 window.addEventListener('hashchange', () => {
+  if (readLessonHash(location.hash)) {
+    void lesson.openLink(location.hash);
+    return;
+  }
   const next = decodeState(location.hash, state);
   if (!next.center) return;
   // a pasted link with a route: show that one (the link without one keeps what's loaded)
@@ -382,6 +414,35 @@ async function offerNearby(center: LngLat, size: AreaSize, count: number, stale:
   notice.show(t.nearest(here, best.name, t.kindInSentence[best.kind], distance(best.distanceM), direction(best.bearingDeg)), [
     { label: t.goTo(best.name), primary: true, onClick: () => void openPlace({ label: best.name, detail: t.kind[best.kind], center: best.center, kind: best.kind }) },
   ]);
+}
+
+/**
+ * Show a saved view (a lesson's stop) as it was saved: the place, and everything set on it. Unlike a
+ * pasted link, which keeps what it doesn't name, a stop without a satellite image takes the image off.
+ */
+function showView(view: string): void {
+  const next = decodeState(view);
+  if (!next.center) return;
+  const movesOn = !model || !samePlace(next.center, state.center) || next.size !== state.size;
+  if (next.route && next.route !== state.route && route.openLink(next.route)) routeSquare = true;
+  traffic.setKind(next.traffic);
+  traffic.setSpread(next.spread);
+  if (next.image) satellite.restore(next.image, movesOn);
+  else if (satellite.on) satellite.remove();
+  state = { ...state, exaggeration: next.exaggeration, contours: next.contours, style: next.style, layers: next.layers, pin: next.pin, size: next.size };
+  syncControls();
+  if (movesOn) {
+    void loadPlace(next.center, { camera: next.camera });
+  } else if (model) {
+    model.setExaggeration(state.exaggeration);
+    model.setContours(state.contours);
+    model.setStyle(state.style);
+    model.setLayers(state.layers);
+    viewer.retarget();
+    applyPin(model);
+    viewer.setCameraState(next.camera ?? viewer.defaultCamera(), true);
+  }
+  setDataLayer(next.data ?? 'steep');
 }
 
 function setSize(want: AreaSize): void {
@@ -966,6 +1027,8 @@ function writeHash(): void {
   // the route goes into the link only when the user turned that on
   state.route = route?.linkCode() ?? null;
   state.image = satellite?.sceneId() ?? null;
+  // while a lesson plays, the link names the lesson and its stop, not the view
+  if (lesson?.playing) return;
   const h = encodeState(state);
   if (`#${h}` !== location.hash) history.replaceState(null, '', `#${h}`);
 }

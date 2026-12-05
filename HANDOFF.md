@@ -62,11 +62,17 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Next steps
 
-1. Owner: say how mindmacher.com is hosted, and whether to merge and publish.
+1. mindmacher.com is on Hostinger. The owner uploads a ZIP of `dist/` (folder `A.I.teaching-3D`) into `public_html` by hand; a ZIP was handed over on 5 December. Merge `3d-teaching` into `main` when the owner says yes.
 2. More ready-made lessons: the Alps (needs relief, e.g. at least 600 m), the North Sea coast and coastal protection (needs sea), low mountain ranges (relief 200 m or more). Read the chosen curriculum in full first.
 3. A new link preview image for 3D Teaching.
 4. **Geography tools worth adding** (earlier brainstorm; re-test first): then-and-now satellite pairs, sun and shade by time of day, a water level slider (labelled as not a flood forecast), greenness from the satellite's red and near-infrared files.
-5. **Satellite weak spots inherited from the data app:** dark winter pictures at high latitudes, a cloud limit that lets some cloudy pictures through, download note says 1 to 5 MB but up to about 9 MB was measured, no message for browsers without `DecompressionStream`.
+5. **Ideas taken from the open-source "Visualize" project** (github.com/Aaryan1524/Visualize, MIT; ideas only, no code taken):
+   - *Checked tasks ("Now you try"):* a stop can carry a task the app checks, e.g. "put the pin on the highest point" (pin height near the model's maximum), "on the steepest street", "on the river". The pupil gets an instant right or try-again. Builds on the existing pin and `elevationAt`.
+   - *Read aloud:* a speaker button reads the stop's title and task with the browser's own speech (no download, works offline), for younger pupils and reading support.
+   - *One thing in focus per stop:* at most one or two labels or markers per stop (the teacher sets them), everything else quiet; the stops build up step by step.
+   - *What-if sliders* on a stop (e.g. water level), each with one line on what it is not (not a forecast).
+   - *Second check of lesson texts:* every ready-made lesson's facts read by an independent reviewer before it ships.
+6. **Satellite weak spots inherited from the data app:** dark winter pictures at high latitudes, a cloud limit that lets some cloudy pictures through, download note says 1 to 5 MB but up to about 9 MB was measured, no message for browsers without `DecompressionStream`.
 
 ## Curriculum sources looked at
 

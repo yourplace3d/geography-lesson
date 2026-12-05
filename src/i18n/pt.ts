@@ -484,4 +484,20 @@ export const pt: Messages = {
   landFact4: 'Quem recebe uma aula pode mudá-la e passar adiante a própria versão.',
   landAbout: 'Como funciona, privacidade e fontes de dados',
   landSource: 'Código-fonte',
+
+  // modo turma: operadores e níveis, o esquema do quadro, a resposta esperada, o projetor
+  opLabel: 'Operador',
+  opNone: 'Sem operador',
+  levelGroups: ['Nível I · reproduzir', 'Nível II · explicar e aplicar', 'Nível III · julgar'],
+  levelShort: (mark: string) => `Nível ${mark}`,
+  boardLabel: 'Esquema do quadro',
+  boardHint: 'A parte do esquema do quadro desta parada',
+  expectLabel: 'Resposta esperada',
+  expectHint: 'O que uma boa resposta contém. Só você vê, até mostrar.',
+  expectShow: 'Mostrar a resposta esperada',
+  expectHide: 'Ocultar a resposta esperada',
+  projectorOn: 'Modo projetor',
+  projectorOff: 'Sair do modo projetor',
+  lessonLevels: (path: string) => `Níveis: ${path}`,
+  lessonNoLevel3: 'Ainda não há tarefa de nível III: uma aula costuma terminar com um juízo (julgar, avaliar, discutir), por escrito no caderno.',
 };

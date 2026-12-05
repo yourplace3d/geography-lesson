@@ -10,6 +10,8 @@
 - Fixed: on a wide screen the playing lesson's card covered the place's name in the panel; it now stands beside the panel.
 - Checked tasks: a stop can ask the class to put the pin on the highest point, the lowest point, or a spot the teacher chose (within 100 m). "Check my answer" says "Right!" or gives a hint (higher ground, lower ground, how far away). A checked stop starts without the pin, so it gives nothing away. "Our town in 3D" checks the highest point at stop 3.
 - Adding a stop on Public transport, Homes or Income now says that the class sees it without data loaded on this device.
+- Class mode, for one projector and a class without devices. A stop can name its task's operator (nennen, beschreiben, erklären, vergleichen, beurteilen and others, from the operator lists German curricula share), grouped by the three levels of demand; the player shows the level, the operator and a one-line reminder of what it asks for. Each stop can add a part to the board picture, which grows stop by stop with the newest part marked, and can hold an expected answer that stays hidden until the teacher shows it. "Projector view" puts the card beside the model in large type, with the panel, buttons and hints away. Below the stops, the builder shows the lesson's path of levels and notes when no task asks for a judgement. Lesson files are now version 2; older links and files still open.
+- "Our town in 3D" has operators, board parts and expected answers for all seven stops, and now ends with a written judgement in the exercise book: is this a good site for a town?
 
 ## Unreleased (1.0)
 

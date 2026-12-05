@@ -2430,3 +2430,168 @@ a.fab {
   border-radius: 8px;
   padding: 4px 6px;
 }
+
+/* class mode: the operator and its level, the board picture, the expected answer */
+.lesson-op {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.lesson-level {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-level[data-level='3'] {
+  background: var(--text);
+  color: var(--surface-solid);
+  border-color: var(--text);
+}
+
+.lesson-op-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lesson-op-preview {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.lesson-op-preview .lesson-level {
+  font-size: 11px;
+  padding: 0 6px;
+}
+
+.lesson-expect,
+.lesson-board {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.lesson-expect-text {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.lesson-board-list {
+  /* the teacher numbers the parts in their own words, if at all */
+  list-style: none;
+  margin: 6px 0 0;
+  padding-left: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.lesson-board-part {
+  white-space: pre-line;
+  color: var(--muted);
+}
+
+.lesson-board-part.is-new {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.lesson-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.lesson-edit-board,
+.lesson-edit-expect {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  resize: vertical;
+}
+
+.lesson-edit-op {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 6px;
+  max-width: 60%;
+}
+
+.lesson-levels {
+  margin-top: 6px;
+}
+
+/* the projector view: large type for the back row, the panel away, the card beside the model */
+.app[data-projector='on'] .sheet,
+.app[data-projector='on'] .fabs,
+.app[data-projector='on'] .notice,
+.app[data-projector='on'] .mouse-hint:not([hidden]) {
+  display: none;
+}
+
+.app[data-projector='on'] .lesson-bar {
+  max-height: calc(100vh - var(--safe-top) - 24px);
+  padding: 18px 22px;
+}
+
+.app[data-projector='on'] .lesson-count {
+  font-size: 18px;
+}
+
+.app[data-projector='on'] .lesson-stop-title {
+  font-size: clamp(24px, 2.6vw, 40px);
+}
+
+.app[data-projector='on'] .lesson-op {
+  font-size: clamp(17px, 1.6vw, 24px);
+}
+
+.app[data-projector='on'] .lesson-op-hint {
+  font-size: clamp(15px, 1.4vw, 21px);
+}
+
+.app[data-projector='on'] .lesson-level {
+  font-size: clamp(14px, 1.3vw, 19px);
+}
+
+.app[data-projector='on'] .lesson-task {
+  font-size: clamp(20px, 2.1vw, 32px);
+}
+
+.app[data-projector='on'] .lesson-board-list,
+.app[data-projector='on'] .lesson-expect-text,
+.app[data-projector='on'] .lesson-check-hint,
+.app[data-projector='on'] .lesson-check-result {
+  font-size: clamp(16px, 1.6vw, 24px);
+}
+
+.app[data-projector='on'] .lesson-nav .btn {
+  font-size: 17px;
+}
+
+@media (min-width: 880px) {
+  .app[data-lesson='play'][data-projector='on'] .topbar {
+    left: var(--gutter);
+    right: auto;
+    width: min(44vw, 760px);
+  }
+}

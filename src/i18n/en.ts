@@ -492,6 +492,22 @@ export const en = {
   landFact4: 'Whoever gets a lesson can change it and pass on their own version.',
   landAbout: 'How it works, privacy and data sources',
   landSource: 'Source code',
+
+  // class mode: operators and levels, the board picture, the expected answer, the projector
+  opLabel: 'Operator',
+  opNone: 'No operator',
+  levelGroups: ['Level I · reproduce', 'Level II · explain and apply', 'Level III · judge'],
+  levelShort: (mark: string) => `Level ${mark}`,
+  boardLabel: 'Board picture',
+  boardHint: 'This stop’s part of the board picture',
+  expectLabel: 'Expected answer',
+  expectHint: 'What a good answer contains. Only you see it, until you show it.',
+  expectShow: 'Show the expected answer',
+  expectHide: 'Hide the expected answer',
+  projectorOn: 'Projector view',
+  projectorOff: 'Leave projector view',
+  lessonLevels: (path: string) => `Levels: ${path}`,
+  lessonNoLevel3: 'No task at level III yet: a lesson usually ends with a judgement (judge, evaluate, discuss), written in the exercise book.',
 };
 
 export type Messages = typeof en;

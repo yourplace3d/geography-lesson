@@ -484,4 +484,20 @@ export const es: Messages = {
   landFact4: 'Quien recibe una clase puede cambiarla y pasar su propia versión.',
   landAbout: 'Cómo funciona, privacidad y fuentes de datos',
   landSource: 'Código fuente',
+
+  // modo clase: operadores y niveles, el esquema de pizarra, la respuesta esperada, el proyector
+  opLabel: 'Operador',
+  opNone: 'Sin operador',
+  levelGroups: ['Nivel I · reproducir', 'Nivel II · explicar y aplicar', 'Nivel III · juzgar'],
+  levelShort: (mark: string) => `Nivel ${mark}`,
+  boardLabel: 'Esquema de pizarra',
+  boardHint: 'La parte del esquema de pizarra de esta parada',
+  expectLabel: 'Respuesta esperada',
+  expectHint: 'Lo que contiene una buena respuesta. Solo tú lo ves, hasta que lo muestres.',
+  expectShow: 'Mostrar la respuesta esperada',
+  expectHide: 'Ocultar la respuesta esperada',
+  projectorOn: 'Vista para proyector',
+  projectorOff: 'Salir de la vista para proyector',
+  lessonLevels: (path: string) => `Niveles: ${path}`,
+  lessonNoLevel3: 'Aún no hay ninguna tarea de nivel III: una clase suele terminar con un juicio (juzgar, valorar, debatir), por escrito en el cuaderno.',
 };

@@ -10,7 +10,7 @@
  */
 
 import type { LngLat } from './geo/projection';
-import { MAX_STOPS, TASK_MAX, TITLE_MAX, type Lesson } from './lesson';
+import { BOARD_MAX, EXPECT_MAX, MAX_STOPS, TASK_MAX, TITLE_MAX, type Lesson, type Stop } from './lesson';
 import { DEFAULT_STATE, encodeState, type BuildingStyle, type DataLayerId, type Layers } from './state';
 
 export type TemplateLang = 'de' | 'en';
@@ -30,6 +30,12 @@ export interface StopTemplate {
   satellite?: boolean;
   /** a task the app checks with the pin: the highest or the lowest point of the square */
   check?: 'h' | 'l';
+  /** the task's operator (operators.ts) */
+  op?: string;
+  /** this stop's part of the board picture */
+  board?: Text;
+  /** what a good answer contains, for the teacher */
+  expect?: Text;
   /** the camera: compass direction it looks from (0 = from the south, north at the top), tilt from straight down, and how far out (1 = the whole square) */
   camera: { azimuth: number; tilt: number; zoom: number };
 }
@@ -84,6 +90,9 @@ const HOME_TOWN: LessonTemplate = {
         de: 'Norden ist oben. Was liegt in der Mitte des Ausschnitts? Nenne drei Dinge, die du erkennst, und in welcher Himmelsrichtung sie liegen.',
         en: 'North is at the top. What is in the middle of the square? Name three things you recognise and in which direction from the middle they are.',
       },
+      op: 'nennen',
+      board: { de: '1. Lage: Norden ist oben. In der Mitte: …', en: '1. Where: north is at the top. In the middle: …' },
+      expect: { de: 'Drei Dinge richtig benannt, jeweils mit Himmelsrichtung von der Mitte aus.', en: 'Three things named correctly, each with its direction from the middle.' },
       camera: { azimuth: 0, tilt: 30, zoom: 1 },
     },
     {
@@ -92,6 +101,9 @@ const HOME_TOWN: LessonTemplate = {
         de: 'Lege eine Karte deines Ortes daneben. Welche Straßen, Plätze und Gewässer findest du auf beiden? Was zeigt das Modell, was die Karte nicht zeigt?',
         en: 'Put a map of your town next to it. Which streets, squares and rivers can you find on both? What does the model show that the map does not?',
       },
+      op: 'vergleichen',
+      board: { de: '2. Karte und Modell: beide zeigen Straßen, Plätze, Gewässer. Nur das Modell zeigt Höhen und Gebäude.', en: '2. Map and model: both show streets, squares, water. Only the model shows heights and buildings.' },
+      expect: { de: 'Mindestens zwei Dinge auf beiden gefunden. Unterschied: Das Modell zeigt Höhen und Gebäudeformen, die Karte Namen und Zeichen.', en: 'At least two things found on both. Difference: the model shows heights and building shapes, the map names and symbols.' },
       camera: { azimuth: 0, tilt: 0, zoom: 1 },
     },
     {
@@ -103,6 +115,9 @@ const HOME_TOWN: LessonTemplate = {
       check: 'h',
       exaggeration: 3,
       contours: true,
+      op: 'erklären',
+      board: { de: '3. Relief: Höhenlinien eng = steil, weit = flach.', en: '3. Relief: contour lines close together = steep, far apart = flat.' },
+      expect: { de: 'Nadel auf dem höchsten Punkt. Eng beieinanderliegende Höhenlinien bedeuten, dass das Gelände dort auf kurzer Strecke stark ansteigt.', en: 'Pin on the highest point. Contour lines close together mean the ground rises a lot over a short distance.' },
       camera: { azimuth: 20, tilt: 62, zoom: 0.9 },
     },
     {
@@ -113,6 +128,9 @@ const HOME_TOWN: LessonTemplate = {
       },
       exaggeration: 2,
       data: 'steep',
+      op: 'erläutern',
+      board: { de: '4. Steigung: Steile Wege sind wichtig für Rad, Rollstuhl, Kinderwagen, Bus.', en: '4. Gradient: steep ways matter for bikes, wheelchairs, prams, buses.' },
+      expect: { de: 'Ein steiler und ein flacher Weg gezeigt. Folgen für mindestens zwei Gruppen erläutert, mit einem Beispiel.', en: 'One steep and one flat way shown. What it means for at least two groups, with an example.' },
       camera: { azimuth: 330, tilt: 45, zoom: 0.8 },
     },
     {
@@ -124,6 +142,9 @@ const HOME_TOWN: LessonTemplate = {
       exaggeration: 2,
       style: 'grey',
       layers: { roads: false, water: true, green: true },
+      op: 'erklären',
+      board: { de: '5. Gewässer: Wasser fließt bergab und sammelt sich am tiefsten Ort.', en: '5. Water: it flows downhill and gathers in the lowest places.' },
+      expect: { de: 'Gewässer liegen in den tiefsten Teilen; Bezug zu den Höhen aus Station 3.', en: 'Water lies in the lowest parts; linked to the heights from stop 3.' },
       camera: { azimuth: 0, tilt: 35, zoom: 1 },
     },
     {
@@ -133,16 +154,22 @@ const HOME_TOWN: LessonTemplate = {
         en: 'What is the land used for: homes, business, fields, forest? Sketch three areas and label their use. (No picture? Switch on “Satellite image” in the panel.)',
       },
       satellite: true,
+      op: 'beschreiben',
+      board: { de: '6. Nutzung: Wohnen – Gewerbe – Felder – Wald.', en: '6. Land use: homes – business – fields – forest.' },
+      expect: { de: 'Skizze mit drei Gebieten, deren Nutzung am Satellitenbild erkennbar und richtig beschriftet ist.', en: 'A sketch of three areas whose use can be seen in the satellite image, correctly labelled.' },
       camera: { azimuth: 0, tilt: 10, zoom: 1 },
     },
     {
       title: { de: 'Unser Ort in der Region', en: 'Our town in its region' },
       task: {
-        de: 'Ein größerer Ausschnitt. Beschreibe die Lage deines Ortes in drei Sätzen: im Tal oder in der Ebene, an einem Fluss oder an der Küste, und was ringsum liegt.',
-        en: 'A larger square. Describe where your town lies in three sentences: in a valley or on a plain, by a river or the coast, and what is around it.',
+        de: 'Ein größerer Ausschnitt. Beschreibe die Lage deines Ortes: im Tal oder in der Ebene, an einem Fluss oder an der Küste, und was ringsum liegt. Beurteile dann im Heft: Ist das ein günstiger Ort für eine Siedlung? Begründe mit zwei Beobachtungen aus den Stationen.',
+        en: 'A larger square. Describe where your town lies: in a valley or on a plain, by a river or the coast, and what is around it. Then judge in your exercise book: is this a good site for a town? Give two observations from the stops as reasons.',
       },
       size: 4000,
       exaggeration: 2,
+      op: 'beurteilen',
+      board: { de: '7. Lage in der Region: Tal oder Ebene, Fluss oder Küste. Günstig, weil …', en: '7. In its region: valley or plain, river or coast. A good site, because …' },
+      expect: { de: 'Lage beschrieben (Relief, Gewässer, Umgebung). Ein Urteil, ob die Lage günstig ist, begründet mit mindestens zwei Beobachtungen aus den Stationen (z. B. Fluss, flaches Land, Schutz durch Höhen).', en: 'Where the town lies, described (relief, water, surroundings). A judgement whether it is a good site, backed by at least two observations from the stops (e.g. a river, flat land, shelter of hills).' },
       camera: { azimuth: 0, tilt: 25, zoom: 1 },
     },
   ],
@@ -189,7 +216,12 @@ export function adaptTemplate(template: LessonTemplate, center: LngLat, lang: Te
       image: s.satellite ? (opts.image ?? null) : null,
       camera: { azimuth: s.camera.azimuth, tilt: s.camera.tilt, distance: Math.round(opts.distance(size) * s.camera.zoom), targetE: 0, targetN: 0 },
     });
-    return { title: s.title[lang].slice(0, TITLE_MAX), task: s.task[lang].slice(0, TASK_MAX), view, ...(s.check ? { check: s.check } : {}) };
+    const stop: Stop = { title: s.title[lang].slice(0, TITLE_MAX), task: s.task[lang].slice(0, TASK_MAX), view };
+    if (s.check) stop.check = s.check;
+    if (s.op) stop.op = s.op;
+    if (s.board) stop.board = s.board[lang].slice(0, BOARD_MAX);
+    if (s.expect) stop.expect = s.expect[lang].slice(0, EXPECT_MAX);
+    return stop;
   });
   const title = opts.place ? `${template.title[lang]}: ${opts.place}` : template.title[lang];
   return { title: title.slice(0, TITLE_MAX), stops };

@@ -484,4 +484,20 @@ export const de: Messages = {
   landFact4: 'Wer eine Stunde bekommt, kann sie ändern und die eigene Fassung weitergeben.',
   landAbout: 'So funktioniert’s, Datenschutz und Datenquellen',
   landSource: 'Quellcode',
+
+  // Klassenmodus: Operatoren und Anforderungsbereiche, Tafelbild, Erwartungshorizont, Beamer
+  opLabel: 'Operator',
+  opNone: 'Kein Operator',
+  levelGroups: ['Anforderungsbereich I · wiedergeben', 'Anforderungsbereich II · erklären und anwenden', 'Anforderungsbereich III · urteilen'],
+  levelShort: (mark: string) => `AFB ${mark}`,
+  boardLabel: 'Tafelbild',
+  boardHint: 'Der Teil des Tafelbilds zu dieser Station',
+  expectLabel: 'Erwartungshorizont',
+  expectHint: 'Was eine gute Antwort enthält. Nur du siehst es, bis du es zeigst.',
+  expectShow: 'Erwartungshorizont zeigen',
+  expectHide: 'Erwartungshorizont ausblenden',
+  projectorOn: 'Beamer-Ansicht',
+  projectorOff: 'Beamer-Ansicht beenden',
+  lessonLevels: (path: string) => `Anforderungsbereiche: ${path}`,
+  lessonNoLevel3: 'Noch keine Aufgabe im Anforderungsbereich III: Eine Stunde endet meist mit einem Urteil (beurteilen, bewerten, erörtern), schriftlich im Heft.',
 };

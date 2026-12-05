@@ -232,6 +232,18 @@ const lesson = new LessonController({
     }
     updateInsets();
   },
+  projector: (on) => {
+    if (on) app.dataset.projector = 'on';
+    else delete app.dataset.projector;
+    // full screen where the browser allows it; the view works without
+    try {
+      if (on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.()?.catch(() => undefined);
+      else if (!on && document.fullscreenElement) void document.exitFullscreen?.()?.catch(() => undefined);
+    } catch {
+      // no full screen here
+    }
+    requestAnimationFrame(updateInsets);
+  },
   deviceData: () => state.data === 'transit' || state.data === 'homes' || state.data === 'income',
   pin: () => state.pin,
   answer: (spot) => {
@@ -310,9 +322,12 @@ if (wide.matches) setSheetOpen(true);
 const updateInsets = () => {
   const sheet = $('sheet');
   const visible = wide.matches && app.dataset.mode === 'model';
-  viewer.setInsetLeft(visible ? sheet.getBoundingClientRect().right + 8 : 0);
+  // on the projector the lesson card stands left of the model, in the panel's place
+  const left = app.dataset.projector === 'on' ? $('lesson-bar') : sheet;
+  viewer.setInsetLeft(visible ? left.getBoundingClientRect().right + 8 : 0);
 };
 new ResizeObserver(updateInsets).observe($('sheet'));
+new ResizeObserver(updateInsets).observe($('lesson-bar'));
 wide.addEventListener('change', updateInsets);
 
 // a shared route shows over the layer the link names (or steepness)

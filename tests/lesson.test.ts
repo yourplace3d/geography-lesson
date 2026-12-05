@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleanLesson, formatCheck, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutPin, type Lesson } from '../src/lesson';
+import { OPERATORS, operatorById } from '../src/operators';
+import { BOARD_MAX, boardUpTo, cleanLesson, EXPECT_MAX, formatCheck, levelPath, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutPin, type Lesson } from '../src/lesson';
 
 const b64url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const view = (i: number) => `lat=${(47.4 + i / 100).toFixed(5)}&lon=10.98000&km=4&ex=2&ct=1&cam=30.5,55,5200,0,${i * 10}&dl=steep&im=S2B_32TPT_2026091${i % 10}_0`;
@@ -111,5 +112,53 @@ describe('checked tasks', () => {
     expect(await unpackLesson(await packLesson(lesson))).toEqual(lesson);
     expect(parseLessonFile(lessonFile(lesson))).toEqual(lesson);
     expect(cleanLesson({ s: [['a', 'b', view, 'nonsense']] })?.stops[0]).toEqual({ title: 'a', task: 'b', view });
+  });
+});
+
+describe('class mode: operators, board picture, expected answer', () => {
+  const v = 'lat=48.77650&lon=9.17720&km=2&ex=1.5';
+  const full: Lesson = {
+    title: 'Burgen',
+    stops: [
+      { title: 'Lage', task: 'Beschreibe die Lage.', view: v, op: 'beschreiben', board: '1. Lage: auf dem Berg', expect: 'Berg, Fluss, Straße' },
+      { title: 'Ohne', task: '', view: v },
+      { title: 'Warum hier?', task: 'Erkläre.', view: v, check: 'h', op: 'erklären', board: '3. Schutz und Sicht' },
+      { title: 'Urteil', task: 'Beurteile im Heft.', view: v, op: 'beurteilen', expect: 'Zwei Belege' },
+    ],
+  };
+
+  it('keeps operator, board part and expected answer through the link and the file', async () => {
+    expect(await unpackLesson(await packLesson(full))).toEqual(full);
+    expect(parseLessonFile(lessonFile(full))).toEqual(full);
+    expect(lessonFile(full)).toContain('"version": 2');
+  });
+
+  it('opens links and files made before these parts existed', async () => {
+    const old = `j${b64url(JSON.stringify({ t: 'Alt', s: [['a', 'b', v], ['c', 'd', v, 'l']] }))}`;
+    expect(await unpackLesson(old)).toEqual({ title: 'Alt', stops: [{ title: 'a', task: 'b', view: v }, { title: 'c', task: 'd', view: v, check: 'l' }] });
+    expect(parseLessonFile(JSON.stringify({ format: 'geography-lesson', version: 1, title: 'Alt', stops: [{ title: 'a', task: 'b', view: v }] }))?.stops).toEqual([{ title: 'a', task: 'b', view: v }]);
+  });
+
+  it('drops an unknown operator, empty parts, and cuts long ones', () => {
+    const l = cleanLesson({ s: [['a', 'b', v, '', 'zaubern', '  ', ''], ['c', 'd', v, '', 'nennen', 'x'.repeat(BOARD_MAX + 9), 'y'.repeat(EXPECT_MAX + 9)]] });
+    expect(l?.stops[0]).toEqual({ title: 'a', task: 'b', view: v });
+    expect(l?.stops[1].op).toBe('nennen');
+    expect(l?.stops[1].board?.length).toBe(BOARD_MAX);
+    expect(l?.stops[1].expect?.length).toBe(EXPECT_MAX);
+  });
+
+  it('lists the levels in order, and builds the board picture up to a stop', () => {
+    expect(levelPath(full)).toEqual([1, 2, 3]);
+    expect(boardUpTo(full, 0)).toEqual([{ index: 0, text: '1. Lage: auf dem Berg' }]);
+    expect(boardUpTo(full, 1)).toEqual([{ index: 0, text: '1. Lage: auf dem Berg' }]);
+    expect(boardUpTo(full, 3).map((p) => p.index)).toEqual([0, 2]);
+  });
+
+  it('knows each operator once, in all four languages, with its level', () => {
+    expect(new Set(OPERATORS.map((o) => o.id)).size).toBe(OPERATORS.length);
+    for (const level of [1, 2, 3]) expect(OPERATORS.some((o) => o.level === level)).toBe(true);
+    for (const o of OPERATORS) for (const l of ['de', 'en', 'es', 'pt'] as const) expect(o.name[l] && o.hint[l]).toBeTruthy();
+    expect(operatorById('beurteilen')?.level).toBe(3);
+    expect(operatorById('nope')).toBeNull();
   });
 });

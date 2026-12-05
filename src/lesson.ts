@@ -8,6 +8,7 @@
  * in base64url. The same JSON, readable, is the lesson file.
  */
 
+import { operatorById, type Level } from './operators';
 import { decodeState } from './state';
 
 export interface Stop {
@@ -17,6 +18,12 @@ export interface Stop {
   view: string;
   /** a task the app checks with the pin (see Check); none if absent */
   check?: string;
+  /** the task's operator (see operators.ts), which also gives its level of demand */
+  op?: string;
+  /** this stop's part of the board picture: the board grows by one part per stop */
+  board?: string;
+  /** what a good answer contains, for the teacher; shown on the projector only when asked */
+  expect?: string;
 }
 
 /**
@@ -81,6 +88,8 @@ export interface Lesson {
 export const MAX_STOPS = 24;
 export const TITLE_MAX = 80;
 export const TASK_MAX = 500;
+export const BOARD_MAX = 240;
+export const EXPECT_MAX = 500;
 /** Links longer than this are refused by some messengers and school platforms; a lesson file has no such limit. */
 export const LINK_COMFORT = 8000;
 const VIEW_MAX = 13000;
@@ -95,12 +104,25 @@ const text = (v: unknown, max: number): string =>
 
 /** A stop from anything read from a link or a file, or null if its view isn't one. */
 function cleanStop(raw: unknown): Stop | null {
-  const [title, task, view, check] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [(raw as Stop).title, (raw as Stop).task, (raw as Stop).view, (raw as Stop).check] : [];
+  const o = raw as Stop;
+  const [title, task, view, check, op, board, expect] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [o.title, o.task, o.view, o.check, o.op, o.board, o.expect] : [];
   if (typeof view !== 'string' || view.length > VIEW_MAX || !decodeState(view).center) return null;
   const stop: Stop = { title: text(title, TITLE_MAX), task: text(task, TASK_MAX), view };
   const c = parseCheck(check);
   if (c) stop.check = formatCheck(c);
+  if (typeof op === 'string' && operatorById(op)) stop.op = op;
+  const b = text(board, BOARD_MAX);
+  if (b) stop.board = b;
+  const e = text(expect, EXPECT_MAX);
+  if (e) stop.expect = e;
   return stop;
+}
+
+/** A stop as a link carries it: an array by position, without the empty parts at the end. */
+function packStop(s: Stop): string[] {
+  const a = [s.title, s.task, s.view, s.check ?? '', s.op ?? '', s.board ?? '', s.expect ?? ''];
+  while (a.length > 3 && !a[a.length - 1]) a.pop();
+  return a;
 }
 
 /** A lesson from anything read from a link or a file: only what is valid, or null if no stop is. */
@@ -115,7 +137,7 @@ export function cleanLesson(raw: unknown): Lesson | null {
 
 /** The lesson file: readable JSON, with a marker so another app's JSON isn't taken for one. */
 export function lessonFile(lesson: Lesson): string {
-  return JSON.stringify({ format: 'geography-lesson', version: 1, title: lesson.title, stops: lesson.stops }, null, 2);
+  return JSON.stringify({ format: 'geography-lesson', version: 2, title: lesson.title, stops: lesson.stops }, null, 2);
 }
 
 export function parseLessonFile(json: string): Lesson | null {
@@ -153,7 +175,7 @@ async function pipe(bytes: Uint8Array, stream: Duplex): Promise<Uint8Array> {
 
 /** The lesson as a link code: "z…" deflated, or "j…" plain where the browser can't deflate. */
 export async function packLesson(lesson: Lesson): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify({ t: lesson.title, s: lesson.stops.map((s) => (s.check ? [s.title, s.task, s.view, s.check] : [s.title, s.task, s.view])) }));
+  const bytes = new TextEncoder().encode(JSON.stringify({ t: lesson.title, s: lesson.stops.map(packStop) }));
   const C = streams.CompressionStream;
   if (C) {
     try {
@@ -202,4 +224,14 @@ export function moveStop(lesson: Lesson, index: number, by: -1 | 1): Lesson {
   const stops = [...lesson.stops];
   [stops[index], stops[to]] = [stops[to], stops[index]];
   return { ...lesson, stops };
+}
+
+/** The level of demand of each stop that names an operator, in order (stops without one are left out). */
+export function levelPath(lesson: Lesson): Level[] {
+  return lesson.stops.map((s) => operatorById(s.op)?.level).filter((l): l is Level => !!l);
+}
+
+/** The board picture as it stands at a stop: the parts of that stop and the ones before it, with their stop's index. */
+export function boardUpTo(lesson: Lesson, index: number): { index: number; text: string }[] {
+  return lesson.stops.slice(0, index + 1).flatMap((s, i) => (s.board ? [{ index: i, text: s.board }] : []));
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleanLesson, MAX_STOPS, TASK_MAX, TITLE_MAX } from '../src/lesson';
+import { BOARD_MAX, cleanLesson, EXPECT_MAX, levelPath, MAX_STOPS, TASK_MAX, TITLE_MAX } from '../src/lesson';
+import { operatorById } from '../src/operators';
 import { decodeState } from '../src/state';
 import { adaptTemplate, checkPlace, measure, templateById, templateLang, TEMPLATES } from '../src/templates';
 
@@ -19,7 +20,10 @@ describe('ready-made lessons', () => {
           expect(s.title[l].length).toBeLessThanOrEqual(TITLE_MAX);
           expect(s.task[l].length).toBeGreaterThan(0);
           expect(s.task[l].length).toBeLessThanOrEqual(TASK_MAX);
+          if (s.board) expect(s.board[l].length).toBeLessThanOrEqual(BOARD_MAX);
+          if (s.expect) expect(s.expect[l].length).toBeLessThanOrEqual(EXPECT_MAX);
         }
+        if (s.op) expect(operatorById(s.op)).not.toBeNull();
       }
     }
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
@@ -60,6 +64,10 @@ describe('ready-made lessons', () => {
     expect(views[6].camera?.distance).toBe(6000);
     expect(lesson.stops.map((s) => s.check ?? '')).toEqual(['', '', 'h', '', '', '', '']);
     expect(views[2].pin).toBeNull();
+    // the tasks climb from naming to a written judgement, and the board grows at every stop
+    expect(levelPath(lesson)).toEqual([1, 2, 2, 2, 2, 1, 3]);
+    expect(lesson.stops.every((s) => s.board && s.expect)).toBe(true);
+    expect(cleanLesson(lesson)).toEqual(lesson);
   });
 
   it('makes the satellite stop without a picture when none was found', () => {

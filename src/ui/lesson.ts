@@ -6,9 +6,11 @@
  * A lesson leaves the device as a link or as a file, when the teacher asks for one.
  */
 
-import { t } from '../i18n';
+import { lang, t } from '../i18n';
+import { LEVEL_MARK, OPERATORS, operatorById, type Level } from '../operators';
 import { count } from '../count';
 import { formatCheck, judge, parseCheck, withoutPin, type Check, type PinAnswer } from '../lesson';
+import { BOARD_MAX, boardUpTo, EXPECT_MAX, levelPath } from '../lesson';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
 
 export interface LessonHost {
@@ -22,6 +24,8 @@ export interface LessonHost {
   save(blob: Blob, name: string): void;
   /** playing started or stopped: the page shows or hides what a class doesn't need */
   playing(on: boolean): void;
+  /** the projector view on or off: large type, the card beside the model, the panel away */
+  projector(on: boolean): void;
   /** the view shows data loaded on this device (a timetable, values per area), which a link can't carry */
   deviceData(): boolean;
   /** where the pin is, if someone put it somewhere (null: at the centre, as it starts) */
@@ -51,6 +55,10 @@ export class LessonController {
   private editing: number | null = null;
   /** the lesson being played, its link code and the stop shown */
   private play: { lesson: Lesson; code: string; index: number } | null = null;
+  /** the projector view is on */
+  private big = false;
+  /** the board picture is open in the player */
+  private boardOpen = true;
 
   constructor(private readonly host: LessonHost) {
     this.draft = this.readDraft();
@@ -64,7 +72,7 @@ export class LessonController {
   }
 
   debugInfo(): unknown {
-    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title } : null };
+    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, projector: this.big, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title } : null };
   }
 
   /** Open the lesson a link names (the part after "#"). False if the link isn't a lesson's. */
@@ -90,6 +98,7 @@ export class LessonController {
     if (this.play) {
       this.play = null;
       $('lesson-bar').hidden = true;
+      this.setProjector(false);
       this.host.playing(false);
     }
     if (this.draft.stops.length && JSON.stringify(this.draft) !== JSON.stringify(lesson) && !window.confirm(t.lessonReplace)) return false;
@@ -121,6 +130,18 @@ export class LessonController {
     $('lesson-stop-title').hidden = !stop.title;
     $('lesson-task').textContent = stop.task;
     $('lesson-task').hidden = !stop.task;
+    const op = operatorById(stop.op);
+    $('lesson-op').hidden = !op;
+    if (op) {
+      $('lesson-level').textContent = t.levelShort(LEVEL_MARK[op.level]);
+      $('lesson-level').dataset.level = String(op.level);
+      $('lesson-op-name').textContent = op.name[lang];
+      $('lesson-op-hint').textContent = op.hint[lang];
+    }
+    $('lesson-expect').hidden = !stop.expect;
+    $('lesson-expect-text').textContent = stop.expect ?? '';
+    if (moved) this.showExpect(false);
+    this.renderBoard();
     const check = parseCheck(stop.check);
     $('lesson-check').hidden = !check;
     if (check) $('lesson-check-hint').textContent = check.kind === 'high' ? t.checkHintHigh : check.kind === 'low' ? t.checkHintLow : t.checkHintSpot;
@@ -140,11 +161,40 @@ export class LessonController {
     if (!same && this.draft.stops.length && !window.confirm(t.lessonReplace)) return;
     this.play = null;
     $('lesson-bar').hidden = true;
+    this.setProjector(false);
     this.draft = p.lesson;
     this.editing = null;
     this.saveDraft();
     this.host.playing(false);
     this.render();
+  }
+
+  /** The board picture as it stands at the stop shown: one part per stop so far, the newest marked. */
+  private renderBoard(): void {
+    const p = this.play;
+    if (!p) return;
+    const parts = boardUpTo(p.lesson, p.index);
+    const any = p.lesson.stops.some((s) => s.board);
+    $('lesson-board').hidden = !any;
+    const list = $('lesson-board-list');
+    list.hidden = !this.boardOpen;
+    $('lesson-board-btn').setAttribute('aria-expanded', String(this.boardOpen));
+    list.replaceChildren(...parts.map((part) => el('li', { class: part.index === p.index ? 'lesson-board-part is-new' : 'lesson-board-part' }, part.text)));
+  }
+
+  private showExpect(on: boolean): void {
+    $('lesson-expect-text').hidden = !on;
+    const b = $('lesson-expect-btn');
+    b.textContent = on ? t.expectHide : t.expectShow;
+    b.setAttribute('aria-expanded', String(on));
+  }
+
+  private setProjector(on: boolean): void {
+    this.big = on;
+    const b = $('lesson-projector');
+    b.textContent = on ? t.projectorOff : t.projectorOn;
+    b.setAttribute('aria-pressed', String(on));
+    this.host.projector(on);
   }
 
   /** The class asks whether the pin is on the answer. */
@@ -182,6 +232,13 @@ export class LessonController {
     $('lesson-next').addEventListener('click', () => this.play && this.goTo(this.play.index + 1));
     $('lesson-edit').addEventListener('click', () => this.stop());
     $('lesson-check-btn').addEventListener('click', () => this.checkAnswer());
+    $('lesson-expect-btn').addEventListener('click', () => this.showExpect($('lesson-expect-text').hidden));
+    $('lesson-board-btn').addEventListener('click', () => {
+      this.boardOpen = !this.boardOpen;
+      this.renderBoard();
+    });
+    $('lesson-projector').textContent = t.projectorOn;
+    $('lesson-projector').addEventListener('click', () => this.setProjector(!this.big));
     $('lesson-play').addEventListener('click', () => void this.playDraft());
     $('lesson-copy').addEventListener('click', () => void this.copyLink());
     $('lesson-save').addEventListener('click', () => this.saveFile());
@@ -218,7 +275,14 @@ export class LessonController {
   }
 
   private update(index: number, patch: Partial<Stop>, redraw = true): void {
-    this.draft = { ...this.draft, stops: this.draft.stops.map((s, i) => (i === index ? { ...s, ...patch } : s)) };
+    const merge = (s: Stop): Stop => {
+      const out: Stop = { ...s, ...patch };
+      // an emptied board part or expected answer is no part at all
+      if (!out.board?.trim()) delete out.board;
+      if (!out.expect?.trim()) delete out.expect;
+      return out;
+    };
+    this.draft = { ...this.draft, stops: this.draft.stops.map((s, i) => (i === index ? merge(s) : s)) };
     this.saveDraft();
     if (redraw) this.render();
   }
@@ -318,6 +382,10 @@ export class LessonController {
     const name = $<HTMLInputElement>('lesson-name');
     if (name.value !== this.draft.title) name.value = this.draft.title;
     $('lesson-stops').replaceChildren(...stops.map((s, i) => this.item(s, i)));
+    const path = levelPath(this.draft);
+    const levels = $('lesson-levels');
+    levels.hidden = !path.length;
+    levels.textContent = path.length ? [t.lessonLevels(path.map((l) => LEVEL_MARK[l]).join(' → ')), path.includes(3) ? '' : t.lessonNoLevel3].filter(Boolean).join(' ') : '';
   }
 
   private item(stop: Stop, i: number): HTMLLIElement {
@@ -351,7 +419,9 @@ export class LessonController {
       ),
     );
     const check = parseCheck(stop.check);
+    const op = operatorById(stop.op);
     if (!open) {
+      if (op) li.append(el('p', { class: 'lesson-op-preview' }, el('span', { class: 'lesson-level', textContent: LEVEL_MARK[op.level] }), ` ${op.name[lang]}`));
       if (stop.task) li.append(el('p', { class: 'lesson-task-preview' }, stop.task));
       if (check) li.append(el('p', { class: 'lesson-check-preview' }, `✓ ${this.checkLabel(check)}`));
       return li;
@@ -385,7 +455,30 @@ export class LessonController {
     for (const [value, label] of options) pick.append(el('option', { value, label, textContent: label, selected: (check?.kind === 'spot' ? 'p' : (stop.check ?? '')) === value }));
     pick.addEventListener('change', () => this.setCheck(i, pick.value));
     const checkRow = el('label', { class: 'lesson-check-edit' }, el('span', {}, t.checkLabel), pick);
-    li.append(el('div', { class: 'lesson-editor' }, title, task, checkRow, el('div', { class: 'lesson-editor-actions' }, retake, done)));
+    const opPick = el('select', { class: 'lesson-edit-op' });
+    opPick.setAttribute('aria-label', t.opLabel);
+    opPick.append(el('option', { value: '', textContent: t.opNone, selected: !op }));
+    for (const level of [1, 2, 3] as Level[]) {
+      const group = el('optgroup', { label: t.levelGroups[level - 1] });
+      for (const o of OPERATORS.filter((x) => x.level === level)) group.append(el('option', { value: o.id, textContent: o.name[lang], selected: o.id === op?.id }));
+      opPick.append(group);
+    }
+    opPick.addEventListener('change', () => {
+      const { op: _drop, ...rest } = this.draft.stops[i];
+      void _drop;
+      this.draft = { ...this.draft, stops: this.draft.stops.map((s, k) => (k === i ? (opPick.value ? { ...rest, op: opPick.value } : rest) : s)) };
+      this.saveDraft();
+      this.render();
+    });
+    const opRow = el('label', { class: 'lesson-check-edit' }, el('span', {}, t.opLabel), opPick);
+    const board = el('textarea', { class: 'lesson-edit-board', maxLength: BOARD_MAX, rows: 2, value: stop.board ?? '', placeholder: t.boardHint });
+    board.setAttribute('aria-label', t.boardLabel);
+    board.addEventListener('input', () => this.update(i, { board: board.value }, false));
+    const expect = el('textarea', { class: 'lesson-edit-expect', maxLength: EXPECT_MAX, rows: 3, value: stop.expect ?? '', placeholder: t.expectHint });
+    expect.setAttribute('aria-label', t.expectLabel);
+    expect.addEventListener('input', () => this.update(i, { expect: expect.value }, false));
+    const labelled = (text: string, field: HTMLElement) => el('label', { class: 'lesson-field' }, el('span', {}, text), field);
+    li.append(el('div', { class: 'lesson-editor' }, title, opRow, task, checkRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
     return li;
   }
 

@@ -74,6 +74,7 @@
         <section class="lesson-bar" id="lesson-bar" aria-label="Lesson" data-t-attr="aria-label:lessonTitle" hidden>
           <p class="lesson-count" id="lesson-count"></p>
           <h2 class="lesson-stop-title" id="lesson-stop-title"></h2>
+          <p class="lesson-op" id="lesson-op" hidden><span class="lesson-level" id="lesson-level"></span> <strong class="lesson-op-name" id="lesson-op-name"></strong> <span class="lesson-op-hint" id="lesson-op-hint"></span></p>
           <p class="lesson-task" id="lesson-task"></p>
           <div class="lesson-check" id="lesson-check" hidden>
             <p class="lesson-check-hint" id="lesson-check-hint"></p>
@@ -82,9 +83,18 @@
               <p class="lesson-check-result" id="lesson-check-result" role="status" aria-live="polite"></p>
             </div>
           </div>
+          <div class="lesson-expect" id="lesson-expect" hidden>
+            <button type="button" class="link-btn" id="lesson-expect-btn" aria-expanded="false" aria-controls="lesson-expect-text">Show the expected answer</button>
+            <p class="lesson-expect-text" id="lesson-expect-text" hidden></p>
+          </div>
+          <div class="lesson-board" id="lesson-board" hidden>
+            <button type="button" class="link-btn lesson-board-btn" id="lesson-board-btn" aria-expanded="true" aria-controls="lesson-board-list" data-t="boardLabel">Board picture</button>
+            <ul class="lesson-board-list" id="lesson-board-list"></ul>
+          </div>
           <div class="lesson-nav">
             <button type="button" class="btn" id="lesson-back" data-t="lessonBack">‹ Back</button>
             <button type="button" class="btn btn-primary" id="lesson-next" data-t="lessonNext">Next ›</button>
+            <button type="button" class="btn" id="lesson-projector" aria-pressed="false">Projector view</button>
             <button type="button" class="link-btn" id="lesson-edit" data-t="lessonChange">Change this lesson</button>
           </div>
         </section>
@@ -184,6 +194,7 @@
             <div id="lesson-built" hidden>
               <input type="text" class="lesson-name" id="lesson-name" autocomplete="off" placeholder="Title of the lesson" aria-label="Title of the lesson" data-t-attr="placeholder:lessonName;aria-label:lessonName" />
               <ol class="lesson-stops" id="lesson-stops"></ol>
+              <p class="route-note lesson-levels" id="lesson-levels" hidden></p>
             </div>
             <button type="button" class="btn btn-wide btn-primary" id="lesson-add" data-t="lessonAdd">Add this view as a stop</button>
             <div class="lesson-actions" id="lesson-actions" hidden>

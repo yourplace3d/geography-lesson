@@ -48,8 +48,8 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Tests
 
-- `npm test`: 224 pass.
-- `npm run e2e`: 323 checks pass (new: `e2e/landing-checks.mjs`, `e2e/ready-checks.mjs`).
+- `npm test`: 232 pass.
+- `npm run e2e`: 351 checks pass (newest: `e2e/class-checks.mjs`).
 - Keep both green. From a cloud session the real map services cannot be reached, so the app with real buildings can only be seen through the fixtures.
 
 ## Known gaps
@@ -111,7 +111,7 @@ Reviewed once before writing it down; the review's changes are already worked in
 
 ### Build order
 
-1. Lesson format v2 + class mode (large task, board picture in stages, operator and level per task).
+1. ~~Lesson format v2 + class mode (large task, board picture in stages, operator and level per task).~~ **Built** (5 December, third session): `src/operators.ts` (12 operators in three levels, four languages, with a pupil's hint), new optional parts of a stop `op`, `board`, `expect` (link: positions 5–7 of a stop's array, empty ones at the end dropped; file `version: 2`; old links and files open), player (level, operator and hint; board picture up to the stop shown; expected answer behind a button; "Projector view": `data-projector` on the app, card on the left in large type, panel, buttons, notice and mouse hint hidden, full screen where allowed), editor (operator picker by level, board part, expected answer; path of levels below the stops, with a note when no level III). "Our town in 3D" has all three parts and ends with a level III task. Tests: 232 unit, 351 browser checks (new `e2e/class-checks.mjs`). Not done: per-age operator sets (comes with the generator).
 2. Print choices at the start: worksheet, board picture, teacher's sheet.
 3. Topic list + Wikidata/Commons layer: castles first, with the place check and credits.
 4. Topic-pack workflow with museum-digital, DDB and Europeana.

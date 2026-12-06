@@ -63,7 +63,7 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Next steps
 
-1. Publishing: see "Live since 6 December" above. The owner's own website links to the app through a small forwarding folder (handed over 6 December, not in this repository; the owner chose its name, without "A.I."): an `.htaccess` 301 to this address with the same path (the browser keeps the part after "#", so lesson links work), with forwarding pages as a fallback. The earlier copy of the app on that website is deleted.
+1. Publishing: see "Live since 6 December" above. The owner's own website links to the app through a small forwarding folder (handed over 6 December, not in this repository): an `.htaccess` 301 to this address with the same path (the browser keeps the part after "#", so lesson links work), with forwarding pages as a fallback. The earlier copy of the app on that website is deleted.
 2. **The lesson generator:** see "Plan: the lesson generator" above; it comes before more ready-made lessons. More ready-made lessons: the Alps (needs relief, e.g. at least 600 m), the North Sea coast and coastal protection (needs sea), low mountain ranges (relief 200 m or more). Read the chosen curriculum in full first.
 3. A new link preview image for 3D Teaching.
 4. **Geography tools worth adding** (earlier brainstorm; re-test first): then-and-now satellite pairs, sun and shade by time of day, a water level slider (labelled as not a flood forecast), greenness from the satellite's red and near-infrared files.

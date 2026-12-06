@@ -10,7 +10,7 @@
  */
 
 import type { LngLat } from './geo/projection';
-import { BOARD_MAX, EXPECT_MAX, MAX_STOPS, TASK_MAX, TITLE_MAX, type Lesson, type Stop } from './lesson';
+import { BOARD_MAX, EXPECT_MAX, FIGURE_MAX, HEADLINE_MAX, MAX_STOPS, TASK_MAX, TITLE_MAX, type Lesson, type Stop } from './lesson';
 import type { Subject } from './operators';
 import { DEFAULT_STATE, encodeState, type BuildingStyle, type DataLayerId, type Layers } from './state';
 
@@ -37,6 +37,8 @@ export interface StopTemplate {
   board?: Text;
   /** what a good answer contains, for the teacher */
   expect?: Text;
+  /** an opening measured on the place: its number becomes the big figure, with this sentence */
+  opening?: { measure: 'relief'; headline: Text };
   /** the camera: compass direction it looks from (0 = from the south, north at the top), tilt from straight down, and how far out (1 = the whole square) */
   camera: { azimuth: number; tilt: number; zoom: number };
 }
@@ -119,6 +121,7 @@ const HOME_TOWN: LessonTemplate = {
       check: 'h',
       exaggeration: 3,
       contours: true,
+      opening: { measure: 'relief', headline: { de: 'Höhenunterschied im Ausschnitt, vom tiefsten bis zum höchsten Punkt.', en: 'Height difference in the square, from the lowest to the highest point.' } },
       op: 'erklären',
       board: { de: '3. Relief: Höhenlinien eng = steil, weit = flach.', en: '3. Relief: contour lines close together = steep, far apart = flat.' },
       expect: { de: 'Nadel auf dem höchsten Punkt. Eng beieinanderliegende Höhenlinien bedeuten, dass das Gelände dort auf kurzer Strecke stark ansteigt.', en: 'Pin on the highest point. Contour lines close together mean the ground rises a lot over a short distance.' },
@@ -203,9 +206,11 @@ export function checkPlace(template: LessonTemplate, stats: PlaceStats): Require
 
 /**
  * The lesson for a place. `distance(size)` is how far the camera stands to show a whole square of
- * that size (it depends on the screen); `image` is a satellite picture for the stops that want one.
+ * that size (it depends on the screen); `image` is a satellite picture for the stops that want one;
+ * `stats`, measured on the place's model, give the openings their numbers (none without them).
  */
-export function adaptTemplate(template: LessonTemplate, center: LngLat, lang: TemplateLang, opts: { distance: (size: number) => number; image?: string | null; place?: string }): Lesson {
+export function adaptTemplate(template: LessonTemplate, center: LngLat, lang: TemplateLang, opts: { distance: (size: number) => number; image?: string | null; place?: string; stats?: PlaceStats }): Lesson {
+  const metres = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 0 });
   const stops = template.stops.slice(0, MAX_STOPS).map((s) => {
     const size = s.size ?? template.size;
     const view = encodeState({
@@ -225,6 +230,10 @@ export function adaptTemplate(template: LessonTemplate, center: LngLat, lang: Te
     if (s.op) stop.op = s.op;
     if (s.board) stop.board = s.board[lang].slice(0, BOARD_MAX);
     if (s.expect) stop.expect = s.expect[lang].slice(0, EXPECT_MAX);
+    if (s.opening && opts.stats) {
+      stop.figure = `${metres.format(measure(opts.stats, s.opening.measure))} m`.slice(0, FIGURE_MAX);
+      stop.headline = s.opening.headline[lang].slice(0, HEADLINE_MAX);
+    }
     return stop;
   });
   const title = opts.place ? `${template.title[lang]}: ${opts.place}` : template.title[lang];

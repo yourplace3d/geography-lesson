@@ -22,6 +22,7 @@ import { satelliteChecks } from './satellite-checks.mjs';
 import { makeArchive } from './fixtures/satellite.mjs';
 import { lessonChecks } from './lesson-checks.mjs';
 import { classChecks } from './class-checks.mjs';
+import { presentationChecks } from './presentation-checks.mjs';
 import { landingChecks } from './landing-checks.mjs';
 import { readyChecks } from './ready-checks.mjs';
 
@@ -739,6 +740,7 @@ try {
   await satelliteChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await lessonChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await classChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
+  await presentationChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await landingChecks({ browser, site, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await readyChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
 

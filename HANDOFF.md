@@ -1,13 +1,14 @@
 # Handoff: 3D Teaching
 
-State on 6 December 2026, end of the third session. Written for the next session (or person) picking this up.
+State on 6 December 2026, end of the fourth session. Written for the next session (or person) picking this up.
 
 ## In short
 
 - **What:** 3D Teaching. A teacher builds a lesson from views of a 3D model of any place ("stops"), each with a task. It is shown on one projector in class, or shared as one link or a small file. No server, no accounts, no keys.
 - **Live** since 6 December at **https://yourplace3d.github.io/geography-lesson/** (GitHub Pages of this repository).
-- **Code:** `yourplace3d/geography-lesson` (public). `main` is what is live; `3d-teaching` is the work branch and is the same as `main` now.
-- **Next:** step 2 of the plan, "Presentation", is proposed and **waits for the owner's yes** (see "Plan").
+- **Code:** `yourplace3d/geography-lesson` (public). `main` is what is live; `3d-teaching` is the work branch, ahead of `main` by step 2 of the plan, "Presentation" (built on 6 December, **not live**).
+- **Next:** the owner's yes to publish "Presentation" (screenshots `e2e/out/45-*` to `54-*` after `npm run e2e`); then step 3, printouts (see "Plan").
+- **Deadline:** the timetable example ("Try the timetable") is Freiburg's, which **runs out on 12 December 2026**. The data app has a replacement (central Berlin, 14 Dec 2026 to 24 Mar 2027) on `yourplace3d/3d-city`, branch `claude/satellite-image`, commit `3981bec`; bringing it over was offered, not yet asked for.
 - **Open questions for the owner:** see the last section.
 
 ## Rules from the owner (keep them)
@@ -28,7 +29,7 @@ State on 6 December 2026, end of the third session. Written for the next session
 - **Branches:** work on `3d-teaching`; when the owner says so, fast-forward `main` to it (`git merge --ff-only`). A push to `main` only runs GitHub's tests and build (`.github/workflows/pages.yml`).
 - **Publishing a new version** (only with the owner's yes): start the deploy by hand, in the Actions tab ("Deploy to GitHub Pages" → "Run workflow" on `main`) or from a session with `gh api -X POST repos/yourplace3d/geography-lesson/actions/workflows/pages.yml/dispatches -f ref=main`. Check it with `gh api "repos/yourplace3d/geography-lesson/deployments?environment=github-pages&per_page=1"` and that deployment's `statuses`. Sessions can't open the Pages settings through the GitHub API, and their network doesn't reach `github.io`, so ask the owner to open the page once after a publish.
 - **The owner's own website** forwards to the app through a small folder (handed over on 6 December; not in this repository): an `.htaccess` 301 to the address above with the same path (the browser keeps the part after "#", so lesson links work), with forwarding pages as a fallback. Nothing has to be uploaded there for new versions.
-- **Tests:** `npm test` (236 pass) and `npm run e2e` (366 checks pass; screenshots in `e2e/out`). Keep both green. The browser checks use fixtures: real map services can't be reached from a cloud session.
+- **Tests:** `npm test` (249 pass) and `npm run e2e` (392 checks pass, in about 7 minutes; screenshots in `e2e/out`). Keep both green. The browser checks use fixtures: real map services can't be reached from a cloud session. The presentation checks (`e2e/presentation-checks.mjs`) measure the spotlight on screenshots: less colour and less contrast outside the circle, the same inside.
 - **Shell tip:** a safety check in the sessions refuses some long commands with inline scripts. Write an edit script to a file and run it (`python3 -I script.py`) instead.
 - **Counter:** `src/count.ts` calls `count_teach(kind, detail)` on the Supabase project (`teach_counts` table, RLS on, no browser access to the table). Kinds: `new`/`back` (landing, app, lesson), `made` (link, file), `opened`, `ready` (template id). Not counted on local addresses or under automation. Read the numbers with `select * from teach_counts order by day desc;` in the Supabase SQL editor.
 - **Origin:** a fresh copy of the data app "Your Place · Data" with the satellite image (`yourplace3d/3d-city`, branch `claude/satellite-image`, commit `341ff1e`). Internal names stay from there (`window.__yourPlace`, storage keys `yp:lang`, `gl:lesson`); `tools/` (video and preview renderers) still say the old name and are not used.
@@ -52,6 +53,7 @@ State on 6 December 2026, end of the third session. Written for the next session
 15. **Curricula to read in full first:** Baden-Württemberg, Bavaria, North Rhine-Westphalia (history and geography, lower secondary). Their sites are now allowed in the network.
 16. **Europeana:** the owner registers a free key and stores it as the GitHub Actions secret `EUROPEANA_KEY`, used only by the workflow that builds topic packs. Not confirmed yet.
 17. **Expected answers in links (6 December, "set a default for now"):** the link and the file carry them by default (the teacher's own lesson on the classroom computer needs them); the tick "Leave out the expected answers (to hand to pupils)", off at first, removes them from both. Revisit when the owner knows how pupils will get linked content.
+18. **Presentation (6 December):** go ahead with step 2, including the try of a layout that keeps most of the screen for the model.
 
 ## What is built and live
 
@@ -65,12 +67,21 @@ State on 6 December 2026, end of the third session. Written for the next session
 - **Ready-made lesson "Unser Ort in 3D" / "Our town in 3D"** (`src/templates.ts`, `src/ui/ready.ts`): geography, 7 stops for the teacher's own place (needs at least 40 buildings in the 2 km square); every task names its operator, every stop has a board part and an expected answer; it climbs I → II → III and ends with a written judgement in the exercise book. The satellite stop gets the latest clear picture if one is found within 25 s.
 - **What the model can show** (from the data app): steepness, contour lines, taller terrain, the satellite image with its timeline back to 2016, public transport from timetables, homes and income, Hamburg traffic, a route. A stop on public transport, homes or income shows its data only if the class loads the same data, and the builder says so.
 
+## Built on `3d-teaching`, not live yet: Presentation (step 2)
+
+- **Camera flight** (`src/scene/flight.ts`, `Viewer.flyTo`): between stops of the same place the camera flies along the van Wijk & Nuij zoom-and-pan path (rises on a far move, one smooth zoom from an overview into a detail), 0.7–3.2 s; a larger square around the same centre loads, then flies out from the view shown (`loadPlace(…, { fly })`); reduced motion jumps.
+- **Opening** (`figure`, `headline` on a stop): a big number or year and one sentence, shown first, large; the next press brings the task (the opening stays above it, small), then the board part, then the next stop. Going back shows a stop as it was left (`revealed`). "Our town in 3D" opens stop 3 with the height difference measured on the place (`opening: { measure: 'relief' }` in `src/templates.ts`).
+- **Spotlight** (`focus` on a stop: `<lat>,<lon>,<metres>`, 100 m / 250 m / 500 m / 1 km around where the pin is, chosen in the stop's editor): the model fades back outside that circle on the ground (greyer, towards the theme's `--spot` colour, a shade darker than the page). `src/scene/spotlight.ts` adds a few shader lines to every mesh before it is first drawn (one set of uniforms; the page's shadow is left out); `src/ui/spotlight.ts` fades it in once the camera has arrived and the stop's own model is on screen, and out before the next stop. Shown while playing and while that stop's editor is open.
+- **Projector layout:** the model takes the screen; the stop's text in a large bar along the bottom (title and "Stop 2 of 7" on one line, the task at 22–36 px), a small dock of buttons at its end (Next gets the focus, so a clicker's Enter moves on); the board picture at the top right only when needed (a tab at each new stop, open when a part is added); the map credits at the top left. The model centres in the part above the bar (a fixed 20 % of the height, so it doesn't jump with the text: `Viewer.setInsets`). Checked at 1024 × 768, 1280 × 800, 1440 × 900, in dark mode and with reduced motion.
+- **Format:** the new fields come last in a stop's array (`[title, task, view, check, op, board, expect, figure, headline, focus]`), so older versions of the app skip them; the file stays `version: 2`.
+- Not done in step 2 (later, as planned): a time strip for history stops, the whole lesson as a clip.
+
 ## Plan: the lesson generator (decided 5 December, updated 6 December)
 
 ### Build order
 
 1. **Done (5–6 December):** lesson format v2 and class mode (see "What is built"). Not done there: stop kinds (moved to 4), operator sets by age (with the generator), a private view of the expected answers for the teacher (the teacher's sheet in 3 covers it).
-2. **Presentation (proposed 6 December, waiting for the owner's yes).** From the way a video presented a chart (presentation only, none of its data) and from the open-source Visualize project's rules ("Dim & Illuminate", "Progressive Reveal", "at least 85% of the screen for the picture", "at most 2 labels per step", a subtitle bar, a small button dock):
+2. **Presentation (built 6 December on `3d-teaching`, see above; waiting for the owner's yes to publish).** From the way a video presented a chart (presentation only, none of its data) and from the open-source Visualize project's rules ("Dim & Illuminate", "Progressive Reveal", "at least 85% of the screen for the picture", "at most 2 labels per step", a subtitle bar, a small button dock):
    - fly the camera between stops of the same place instead of jumping (overview → detail);
    - fade the model outside a stop's focus (e.g. around the pin);
    - an optional headline per stop: a big number or year and one sentence, then the task on the next press;
@@ -110,18 +121,20 @@ Each topic: Wikidata ID (castle `Q23413`, monastery, town wall, palace, mine…)
 - CC BY-SA: show pictures unchanged (no crops baked into new files).
 - School laptops and weak Wi-Fi: topic packs and the service worker keep a lesson usable.
 - The link preview image (`public/og.jpg`) still shows the data app (Freiburg rents); `public/screenshot.jpg` is old and unused. Make a new preview image.
-- **The hosted Freiburg timetable example runs out on 12 December 2026.**
+- **The hosted Freiburg timetable example runs out on 12 December 2026.** A replacement exists in the data app (see "In short").
+- The projector bar grows with long tasks (500 characters fill about half of a 768 px screen): keep projector tasks short, or split them over two stops.
 - Lesson templates are only in German and English; Spanish and Portuguese visitors get the English texts.
 - The app's start screen still lists Traffic, Homes, Income etc. as "What the model can show"; maybe trim to what suits lessons.
 - Satellite weak spots from the data app: dark winter pictures at high latitudes, a cloud limit that lets some cloudy pictures through, a download note of 1–5 MB where up to about 9 MB was measured, no message for browsers without `DecompressionStream`.
 
 ## Open questions for the owner
 
-1. Go ahead with step 2, "Presentation", including the try of a layout that keeps most of the screen for the model?
+1. Publish step 2, "Presentation" (merge `3d-teaching` into `main` and start the deploy)? And keep the new projector layout, or go back to the card beside the model?
 2. Should the app's name change? The owner gave the forwarding folder on their website a new name; the app is still called "3D Teaching".
 3. Is the Europeana key registered and saved as `EUROPEANA_KEY`?
 4. How will pupils get linked content? Then revisit the default for expected answers in links.
 5. Older saved versions in this repository still contain the previous address on the owner's website. Removing it would mean rewriting the repository's history; offered, not asked for.
+6. Bring over the data app's Berlin timetable example before Freiburg's runs out on 12 December?
 
 ## Sources read
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { judges, levelOf, OPERATORS, operatorById, operatorsFor, SUBJECTS } from '../src/operators';
-import { BOARD_MAX, boardAt, cleanLesson, EXPECT_MAX, formatCheck, lessonSubject, levelPath, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutExpected, withoutPin, type Lesson } from '../src/lesson';
+import { BOARD_MAX, boardAt, cleanLesson, EXPECT_MAX, FIGURE_MAX, formatCheck, formatFocus, hasOpening, HEADLINE_MAX, lessonSubject, levelPath, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseFocus, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutExpected, withoutPin, type Lesson } from '../src/lesson';
 
 const b64url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const view = (i: number) => `lat=${(47.4 + i / 100).toFixed(5)}&lon=10.98000&km=4&ex=2&ct=1&cam=30.5,55,5200,0,${i * 10}&dl=steep&im=S2B_32TPT_2026091${i % 10}_0`;
@@ -206,5 +206,48 @@ describe('class mode: operators, board picture, expected answer', () => {
     expect(await unpackLesson(await packLesson(compare))).toEqual(compare);
     expect(parseLessonFile(lessonFile(compare))).toEqual(compare);
     expect(cleanLesson({ ...compare, subject: 'alchemy', lang: 'xx' })).toEqual({ title: compare.title, stops: compare.stops });
+  });
+});
+
+describe('presenting: an opening before the task, and a spotlight', () => {
+  const v = 'lat=48.77650&lon=9.17720&km=2&ex=1.5';
+  const shown: Lesson = {
+    title: 'Die Burg',
+    subject: 'hist',
+    lang: 'de',
+    stops: [
+      { title: 'Überblick', task: 'Beschreibe.', view: v },
+      { title: 'Die Burg', task: 'Erkläre.', view: v, op: 'erklären', board: 'Schutz', figure: '1250', headline: 'Die Burg wird zum ersten Mal genannt.', focus: '48.77875,9.16834,250' },
+      { title: 'Nur Licht', task: 'Zeige.', view: v, focus: '48.77650,9.17720,100' },
+      { title: 'Nur Zahl', task: 'Rechne.', view: v, figure: '312 m' },
+    ],
+  };
+
+  it('keeps the opening and the spotlight through the link and the file', async () => {
+    expect(await unpackLesson(await packLesson(shown))).toEqual(shown);
+    expect(parseLessonFile(lessonFile(shown))).toEqual(shown);
+    expect(lessonFile(shown)).toContain('"figure": "1250"');
+  });
+
+  it('adds them at the end of a stop in the link, so links made before still open, and older apps just skip them', async () => {
+    const old = `j${b64url(JSON.stringify({ v: 2, t: 'Alt', s: [['a', 'b', v, '', 'nennen', 'Tafel', 'Erwartung']] }))}`;
+    expect((await unpackLesson(old))?.stops[0]).toEqual({ title: 'a', task: 'b', view: v, op: 'nennen', board: 'Tafel', expect: 'Erwartung' });
+    const l = cleanLesson({ s: [['a', 'b', v, '', '', '', '', '1250', 'Ein Satz.', '48.77650,9.17720,250']] });
+    expect(l?.stops[0]).toEqual({ title: 'a', task: 'b', view: v, figure: '1250', headline: 'Ein Satz.', focus: '48.77650,9.17720,250' });
+  });
+
+  it('keeps a figure and a headline on one line, cuts long ones, and drops empty ones', () => {
+    const l = cleanLesson({ s: [['a', 'b', v, '', '', '', '', ' 12\n50 ', 'Zwei\nZeilen  hier'], ['c', 'd', v, '', '', '', '', 'x'.repeat(FIGURE_MAX + 5), 'y'.repeat(HEADLINE_MAX + 5)], ['e', 'f', v, '', '', '', '', '  ', '']] });
+    expect([l?.stops[0].figure, l?.stops[0].headline]).toEqual(['12 50', 'Zwei Zeilen hier']);
+    expect([l?.stops[1].figure?.length, l?.stops[1].headline?.length]).toEqual([FIGURE_MAX, HEADLINE_MAX]);
+    expect(l?.stops[2]).toEqual({ title: 'e', task: 'f', view: v });
+    expect(shown.stops.map(hasOpening)).toEqual([false, true, false, true]);
+  });
+
+  it('reads and writes a spotlight as a short string, and drops anything else', () => {
+    expect(parseFocus('48.77875,9.16834,250')).toEqual({ lat: 48.77875, lon: 9.16834, radius: 250 });
+    expect(formatFocus({ lat: 48.778751234, lon: 9.168344, radius: 249.6 })).toBe('48.77875,9.16834,250');
+    for (const bad of ['', 'h', '48.7,9.1', '48.7,9.1,5', '48.7,9.1,99999', '91,9,100', '48,181,100', 'p:48.7,9.1,100', 42, null]) expect(parseFocus(bad)).toBeNull();
+    expect(cleanLesson({ s: [['a', 'b', v, '', '', '', '', '', '', 'nowhere']] })?.stops[0]).toEqual({ title: 'a', task: 'b', view: v });
   });
 });

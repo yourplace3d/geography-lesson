@@ -507,4 +507,18 @@ export const pt: Messages = {
   projectorOff: 'Sair do modo projetor',
   lessonLevels: (path: string) => `Níveis: ${path}`,
   lessonNoLevel3: 'Ainda não há tarefa de nível III: uma aula costuma terminar com um juízo (julgar, avaliar, discutir), por escrito no caderno.',
+
+  // apresentar: uma abertura antes da tarefa, e um destaque numa parte do modelo
+  openingLabel: 'Abertura, antes da tarefa',
+  figureLabel: 'Número grande ou ano',
+  figureHint: 'p. ex. 1250 ou 312 m',
+  headlineLabel: 'Uma frase com ele',
+  headlineHint: 'Uma frase que a turma lê primeiro',
+  openingNote: 'Aparece primeiro, em letra grande; a tarefa vem no próximo clique.',
+  focusLabel: 'Destacar',
+  focusNone: 'Nada em destaque',
+  focusAround: (d) => `${d} ao redor do alfinete`,
+  focusPreview: (d) => `Destaque: ${d} ao redor de um ponto`,
+  focusSaved: 'Fica em destaque o que está ao redor do alfinete: o resto do modelo esmaece enquanto a parada é mostrada. Para mover, ponha o alfinete em outro lugar e escolha de novo.',
+  focusShowStopFirst: 'Mostre esta parada primeiro (o título dela na lista) e depois escolha o destaque.',
 };

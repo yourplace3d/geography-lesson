@@ -507,4 +507,18 @@ export const es: Messages = {
   projectorOff: 'Salir de la vista para proyector',
   lessonLevels: (path: string) => `Niveles: ${path}`,
   lessonNoLevel3: 'Aún no hay ninguna tarea de nivel III: una clase suele terminar con un juicio (juzgar, valorar, debatir), por escrito en el cuaderno.',
+
+  // presentar: una entrada antes de la tarea, y destacar una parte del modelo
+  openingLabel: 'Entrada, antes de la tarea',
+  figureLabel: 'Número grande o año',
+  figureHint: 'p. ej. 1250 o 312 m',
+  headlineLabel: 'Una frase con él',
+  headlineHint: 'Una frase que el grupo lee primero',
+  openingNote: 'Se muestra primero, en letra grande; la tarea sigue al pulsar de nuevo.',
+  focusLabel: 'Destacar',
+  focusNone: 'Nada destacado',
+  focusAround: (d) => `${d} alrededor del alfiler`,
+  focusPreview: (d) => `Destacado: ${d} alrededor de un punto`,
+  focusSaved: 'Se destaca lo que está alrededor del alfiler: el resto del modelo se desvanece mientras se muestra la parada. Para moverlo, pon el alfiler en otro lugar y vuelve a elegir.',
+  focusShowStopFirst: 'Primero muestra esta parada (su título en la lista) y luego elige qué destacar.',
 };

@@ -19,6 +19,8 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --sheet-head: 64px;
+  /* what the model outside a stop's spotlight fades to: a shade darker than the page, so the lit part stands out */
+  --spot: #c2bcb0;
   color-scheme: light;
 }
 
@@ -39,6 +41,7 @@
     --ok: #79c08f;
     --warn: #f0a467;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.4);
+    --spot: #2c2a26;
     color-scheme: dark;
   }
 }
@@ -59,6 +62,7 @@
   --ok: #79c08f;
   --warn: #f0a467;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.4);
+  --spot: #2c2a26;
   color-scheme: dark;
 }
 
@@ -2198,7 +2202,9 @@ a.fab {
 .lesson-name,
 .lesson-link,
 .lesson-edit-title,
-.lesson-edit-task {
+.lesson-edit-task,
+.lesson-edit-figure,
+.lesson-edit-headline {
   width: 100%;
   padding: 8px 10px;
   font: inherit;
@@ -2422,7 +2428,8 @@ a.fab {
   font-size: 13px;
 }
 
-.lesson-edit-check {
+.lesson-edit-check,
+.lesson-edit-focus {
   font: inherit;
   color: var(--text);
   background: var(--surface-solid);
@@ -2583,7 +2590,74 @@ a.fab {
   color: var(--muted);
 }
 
-/* the projector view: large type for the back row, the panel away, the card beside the model */
+/* a stop's opening: a big number or year and a sentence; the task follows on the next press */
+.lesson-opening {
+  margin: 6px 0 0;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.lesson-figure {
+  display: block;
+  font-size: 40px;
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-headline {
+  display: block;
+  margin-top: 4px;
+  font-size: 17px;
+}
+
+/* until the task comes in, the stop shows its opening alone */
+.lesson-bar[data-phase='opening'] :is(.lesson-op, .lesson-task, .lesson-check, .lesson-expect) {
+  display: none;
+}
+
+/* with the task, the opening stays above it on one line, smaller */
+.lesson-bar[data-phase='task'] .lesson-figure,
+.lesson-bar[data-phase='task'] .lesson-headline {
+  display: inline;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.lesson-bar[data-phase='task'] .lesson-figure {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.lesson-opening-preview {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.lesson-opening-preview strong {
+  color: var(--accent-text);
+}
+
+.lesson-opening-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.lesson-edit-figure {
+  width: 50%;
+}
+
+/*
+ * The projector view: the model takes the screen. The stop's text runs in a large bar along the
+ * bottom, like subtitles, with a small dock of buttons at its end; the board picture shows at the
+ * top right only when it is needed (a part was just added, or the teacher opens it). The panel,
+ * buttons and hints go away.
+ */
 .app[data-projector='on'] .sheet,
 .app[data-projector='on'] .fabs,
 .app[data-projector='on'] .notice,
@@ -2591,50 +2665,170 @@ a.fab {
   display: none;
 }
 
-.app[data-projector='on'] .lesson-bar {
-  max-height: calc(100vh - var(--safe-top) - 24px);
-  padding: 18px 22px;
+.app[data-lesson='play'][data-projector='on'] .topbar {
+  top: auto;
+  bottom: calc(var(--safe-bottom) + 12px);
+  left: var(--gutter);
+  right: var(--gutter);
+  width: auto;
 }
 
-.app[data-projector='on'] .lesson-count {
-  font-size: 18px;
+.app[data-projector='on'] .lesson-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  max-height: none;
+  overflow: visible;
+  padding: 14px 22px 16px;
+  background: color-mix(in srgb, var(--surface-solid) 94%, transparent);
+}
+
+.app[data-projector='on'] .lesson-main {
+  flex: 1;
+  min-width: 0;
+  max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 120px);
+  overflow-y: auto;
+  /* the stop's title and where the lesson stands share the first line */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: baseline;
+}
+
+.app[data-projector='on'] .lesson-main > * {
+  grid-column: 1 / -1;
 }
 
 .app[data-projector='on'] .lesson-stop-title {
-  font-size: clamp(24px, 2.6vw, 40px);
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 34px);
+}
+
+.app[data-projector='on'] .lesson-count {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+
+/* no stop title: where the lesson stands takes the first line alone */
+.app[data-projector='on'] .lesson-main:has(.lesson-stop-title[hidden]) .lesson-count {
+  grid-column: 1 / -1;
 }
 
 .app[data-projector='on'] .lesson-op {
-  font-size: clamp(17px, 1.6vw, 24px);
+  font-size: clamp(16px, 1.5vw, 22px);
 }
 
 .app[data-projector='on'] .lesson-op-hint {
-  font-size: clamp(15px, 1.4vw, 21px);
-}
-
-.app[data-projector='on'] .lesson-level {
   font-size: clamp(14px, 1.3vw, 19px);
 }
 
-.app[data-projector='on'] .lesson-task {
-  font-size: clamp(20px, 2.1vw, 32px);
+.app[data-projector='on'] .lesson-level {
+  font-size: clamp(13px, 1.2vw, 17px);
 }
 
-.app[data-projector='on'] .lesson-board-list,
+.app[data-projector='on'] .lesson-task {
+  font-size: clamp(22px, 2.15vw, 36px);
+  line-height: 1.32;
+}
+
+.app[data-projector='on'] .lesson-bar[data-phase='opening'] .lesson-figure {
+  font-size: clamp(56px, 7vw, 120px);
+}
+
+.app[data-projector='on'] .lesson-bar[data-phase='opening'] .lesson-headline {
+  margin-top: 6px;
+  font-size: clamp(24px, 2.5vw, 40px);
+}
+
+.app[data-projector='on'] .lesson-bar[data-phase='task'] .lesson-figure,
+.app[data-projector='on'] .lesson-bar[data-phase='task'] .lesson-headline {
+  font-size: clamp(15px, 1.4vw, 21px);
+}
+
 .app[data-projector='on'] .lesson-expect-text,
 .app[data-projector='on'] .lesson-check-hint,
 .app[data-projector='on'] .lesson-check-result {
-  font-size: clamp(16px, 1.6vw, 24px);
+  font-size: clamp(16px, 1.5vw, 23px);
+}
+
+/* the dock: Back and Next, and the ways out */
+.app[data-projector='on'] .lesson-nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px;
+  margin: 0;
 }
 
 .app[data-projector='on'] .lesson-nav .btn {
-  font-size: 17px;
+  justify-content: center;
+  font-size: 15px;
 }
 
-@media (min-width: 880px) {
-  .app[data-lesson='play'][data-projector='on'] .topbar {
+.app[data-projector='on'] #lesson-projector,
+.app[data-projector='on'] .lesson-nav .link-btn {
+  grid-column: 1 / -1;
+  margin: 0;
+  justify-self: center;
+}
+
+/* the board picture: at the top right, open only when needed */
+.app[data-projector='on'] .lesson-board {
+  position: fixed;
+  top: calc(var(--safe-top) + 16px);
+  right: var(--gutter);
+  z-index: 21;
+  width: min(34vw, 520px);
+  max-height: calc(100vh - var(--safe-top) - 380px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 12px 18px 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* folded, it is a small tab with its name */
+.app[data-projector='on'] .lesson-board[data-open='false'] {
+  width: auto;
+  padding: 8px 14px;
+}
+
+.app[data-projector='on'] .lesson-board-list {
+  font-size: clamp(16px, 1.6vw, 24px);
+}
+
+/* the map's credits move to the top left, out of the bar's way */
+.app[data-lesson='play'][data-projector='on'] .attribution {
+  top: calc(var(--safe-top) + 8px);
+  bottom: auto;
+  left: var(--gutter);
+  right: auto;
+}
+
+/* a narrow screen in projector view (a tablet standing up): the dock goes under the text, the board picture spans the top */
+@media (max-width: 720px) {
+  .app[data-projector='on'] .lesson-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .app[data-projector='on'] .lesson-nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .app[data-projector='on'] .lesson-nav .link-btn {
+    margin-left: auto;
+  }
+
+  .app[data-projector='on'] .lesson-board[data-open='true'] {
     left: var(--gutter);
-    right: auto;
-    width: min(44vw, 760px);
+    width: auto;
   }
 }

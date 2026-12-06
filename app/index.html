@@ -72,20 +72,23 @@
           </button>
         </div>
         <section class="lesson-bar" id="lesson-bar" aria-label="Lesson" data-t-attr="aria-label:lessonTitle" hidden>
-          <p class="lesson-count" id="lesson-count"></p>
-          <h2 class="lesson-stop-title" id="lesson-stop-title"></h2>
-          <p class="lesson-op" id="lesson-op" hidden><span class="lesson-level" id="lesson-level"></span> <strong class="lesson-op-name" id="lesson-op-name"></strong> <span class="lesson-op-hint" id="lesson-op-hint"></span></p>
-          <p class="lesson-task" id="lesson-task"></p>
-          <div class="lesson-check" id="lesson-check" hidden>
-            <p class="lesson-check-hint" id="lesson-check-hint"></p>
-            <div class="lesson-check-row">
-              <button type="button" class="btn" id="lesson-check-btn" data-t="checkButton">Check my answer</button>
-              <p class="lesson-check-result" id="lesson-check-result" role="status" aria-live="polite"></p>
+          <div class="lesson-main">
+            <p class="lesson-count" id="lesson-count"></p>
+            <h2 class="lesson-stop-title" id="lesson-stop-title"></h2>
+            <p class="lesson-opening" id="lesson-opening" hidden><span class="lesson-figure" id="lesson-figure"></span> <span class="lesson-headline" id="lesson-headline"></span></p>
+            <p class="lesson-op" id="lesson-op" hidden><span class="lesson-level" id="lesson-level"></span> <strong class="lesson-op-name" id="lesson-op-name"></strong> <span class="lesson-op-hint" id="lesson-op-hint"></span></p>
+            <p class="lesson-task" id="lesson-task"></p>
+            <div class="lesson-check" id="lesson-check" hidden>
+              <p class="lesson-check-hint" id="lesson-check-hint"></p>
+              <div class="lesson-check-row">
+                <button type="button" class="btn" id="lesson-check-btn" data-t="checkButton">Check my answer</button>
+                <p class="lesson-check-result" id="lesson-check-result" role="status" aria-live="polite"></p>
+              </div>
             </div>
-          </div>
-          <div class="lesson-expect" id="lesson-expect" hidden>
-            <button type="button" class="link-btn" id="lesson-expect-btn" aria-expanded="false" aria-controls="lesson-expect-text">Show the expected answer</button>
-            <p class="lesson-expect-text" id="lesson-expect-text" hidden></p>
+            <div class="lesson-expect" id="lesson-expect" hidden>
+              <button type="button" class="link-btn" id="lesson-expect-btn" aria-expanded="false" aria-controls="lesson-expect-text">Show the expected answer</button>
+              <p class="lesson-expect-text" id="lesson-expect-text" hidden></p>
+            </div>
           </div>
           <div class="lesson-board" id="lesson-board" hidden>
             <button type="button" class="link-btn lesson-board-btn" id="lesson-board-btn" aria-expanded="true" aria-controls="lesson-board-list" data-t="boardLabel">Board picture</button>

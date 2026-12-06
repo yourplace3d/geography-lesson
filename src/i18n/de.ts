@@ -507,4 +507,18 @@ export const de: Messages = {
   projectorOff: 'Beamer-Ansicht beenden',
   lessonLevels: (path: string) => `Anforderungsbereiche: ${path}`,
   lessonNoLevel3: 'Noch keine Aufgabe im Anforderungsbereich III: Eine Stunde endet meist mit einem Urteil (beurteilen, bewerten, erörtern), schriftlich im Heft.',
+
+  // Präsentieren: ein Auftakt vor der Aufgabe, und einen Teil des Modells hervorheben
+  openingLabel: 'Auftakt vor der Aufgabe',
+  figureLabel: 'Große Zahl oder Jahreszahl',
+  figureHint: 'z. B. 1250 oder 312 m',
+  headlineLabel: 'Ein Satz dazu',
+  headlineHint: 'Ein Satz, den die Klasse zuerst liest',
+  openingNote: 'Erscheint zuerst und groß; die Aufgabe folgt beim nächsten Weiter.',
+  focusLabel: 'Hervorheben',
+  focusNone: 'Nichts hervorheben',
+  focusAround: (d) => `${d} um die Nadel`,
+  focusPreview: (d) => `Hervorgehoben: ${d} um eine Stelle`,
+  focusSaved: 'Hervorgehoben ist, was um die Nadel liegt: Der Rest des Modells tritt zurück, solange die Station gezeigt wird. Zum Verschieben die Nadel woanders hinsetzen und neu wählen.',
+  focusShowStopFirst: 'Zeige zuerst diese Station (ihr Titel in der Liste), dann wähle, was hervorgehoben wird.',
 };

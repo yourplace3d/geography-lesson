@@ -59,6 +59,14 @@ export async function readyChecks({ browser, base, routeAll, expect, watchConsol
   await page.click('#lesson-next');
   await page.click('#lesson-next');
   await page.waitForFunction(() => window.__yourPlace.lesson().playing?.index === 2 && window.__yourPlace.stage === 'ready' && !window.__yourPlace.moving(), null, { timeout: 60000 });
+  // it opens with the height difference measured on the place; the task follows on the next press
+  const relief = await page.evaluate(() => window.__yourPlace.stats().maxElev - window.__yourPlace.stats().minElev);
+  const figure = await page.textContent('#lesson-figure');
+  expect(
+    figure === `${Math.round(relief)} m` && /lowest to the highest point/.test(await page.textContent('#lesson-headline')) && (await page.isHidden('#lesson-check')),
+    `stop 3 opens with the height difference measured on the place (“${figure}”); its task waits for the next press`,
+  );
+  await page.click('#lesson-next');
   await page.waitForTimeout(600);
   expect((await page.isVisible('#lesson-check')) && /highest point/.test(await page.textContent('#lesson-check-hint')), 'stop 3 has a checked task: put the pin on the highest point');
   await page.click('#lesson-check-btn');

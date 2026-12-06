@@ -6,8 +6,8 @@
  * marked; the expected answer stays hidden until the teacher shows it, and hides again on the next
  * stop; a stop's board part waits until the teacher adds it, by its button or by "next" (like a build
  * in a slide show); a presenter's clicker (Page Down, Page Up) and the arrow keys on the card move between stops;
- * the projector view puts the card beside the model in large type with the panel, buttons and hints
- * away, and ends when the lesson is changed; in the editor, the subject changes the levels, an
+ * the projector view keeps the screen for the model, the stop's text in large type in a bar along the
+ * bottom, the panel, buttons and hints away, and ends when the lesson is changed; in the editor, the subject changes the levels, an
  * operator the subject's list lacks stays and says so, and edits are kept; and the projector view in
  * German at the sizes projectors have (1024 × 768, 1280 × 800).
  */
@@ -98,8 +98,8 @@ export async function classChecks({ browser, base, routeAll, expect, watchConsol
   const bar = await page.locator('#lesson-bar').boundingBox();
   const fontSize = await page.$eval('#lesson-task', (e) => parseFloat(getComputedStyle(e).fontSize));
   expect(
-    (await info()).projector && (await page.isHidden('#sheet')) && (await page.isHidden('#fabs')) && (await page.isHidden('#notice')) && (await page.isHidden('#mouse-hint')) && !!bar && bar.x < 40 && bar.width > 500 && fontSize >= 26,
-    `the projector view: the card beside the model in large type (${fontSize}px), the panel, buttons and hints away`,
+    (await info()).projector && (await page.isHidden('#sheet')) && (await page.isHidden('#fabs')) && (await page.isHidden('#notice')) && (await page.isHidden('#mouse-hint')) && !!bar && bar.x < 40 && bar.width > 1440 - 80 && bar.y > 900 / 2 && fontSize >= 26,
+    `the projector view: the stop’s text in large type (${fontSize}px) in a bar along the bottom, the panel, buttons and hints away`,
   );
   expect((await page.textContent('#lesson-projector')) === 'Leave projector view' && (await page.getAttribute('#lesson-projector', 'aria-pressed')) === null, 'the button says how to leave it');
   await page.keyboard.press('PageUp');
@@ -177,8 +177,8 @@ export async function classChecks({ browser, base, routeAll, expect, watchConsol
     const card = await p.locator('#lesson-bar').boundingBox();
     const task = await p.$eval('#lesson-task', (e) => parseFloat(getComputedStyle(e).fontSize));
     expect(
-      !!next && !!card && next.y + next.height <= height && card.x + card.width <= width * 0.6 && task >= 20 && (await p.textContent('#lesson-projector')) === 'Beamer-Ansicht beenden' && (await p.textContent('#lesson-level')) === 'AFB II',
-      `${width} × ${height} in German: the whole card fits beside the model (${Math.round(card?.width ?? 0)} × ${Math.round(card?.height ?? 0)} px, task ${task}px), “Weiter” in view`,
+      !!next && !!card && next.y + next.height <= height && card.x + card.width <= width && card.y + card.height <= height && card.height < height * 0.4 && task >= 20 && (await p.textContent('#lesson-projector')) === 'Beamer-Ansicht beenden' && (await p.textContent('#lesson-level')) === 'AFB II',
+      `${width} × ${height} in German: the whole bar fits along the bottom (${Math.round(card?.width ?? 0)} × ${Math.round(card?.height ?? 0)} px, task ${task}px), “Weiter” in view`,
     );
     await p.waitForTimeout(400);
     await shot(p, `43-class-projector-de-${width}`);

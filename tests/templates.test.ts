@@ -82,6 +82,16 @@ describe('ready-made lessons', () => {
     }
   });
 
+  it('opens the relief stop with the height difference measured on the place, in the lesson’s language', () => {
+    const de = adaptTemplate(templateById('hometown')!, center, 'de', { distance: () => 2000, stats: { ...town, maxElev: 1450.4 } });
+    expect([de.stops[2].figure, de.stops[2].headline]).toEqual(['1.210 m', 'Höhenunterschied im Ausschnitt, vom tiefsten bis zum höchsten Punkt.']);
+    const en = adaptTemplate(templateById('hometown')!, center, 'en', { distance: () => 2000, stats: town });
+    expect(en.stops[2].figure).toBe('170 m');
+    expect(en.stops.filter((s) => s.figure)).toHaveLength(1);
+    // without measurements, no opening
+    expect(adaptTemplate(templateById('hometown')!, center, 'en', { distance: () => 2000 }).stops.some((s) => s.figure || s.headline)).toBe(false);
+  });
+
   it('makes the satellite stop without a picture when none was found', () => {
     const lesson = adaptTemplate(templateById('hometown')!, center, 'en', { distance: () => 2000, image: null });
     expect(lesson.title).toBe('Our town in 3D');

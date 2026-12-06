@@ -25,6 +25,7 @@ import { TransitController } from './ui/transit';
 import { bindQuickPlay } from './ui/quickPlay';
 import type { ClipSource } from './ui/clipSource';
 import { AreaController } from './ui/areas';
+import { SpotlightController } from './ui/spotlight';
 import type { AreaLayer } from './data/sources/areaProviders';
 import { area, direction, distance, num, t, translatePage } from './i18n';
 
@@ -44,6 +45,8 @@ let state: ViewState = decodeState(location.hash);
 const OWN_KEY = 'yp:own';
 let inviteOwn = !!state.center && !readFlag(OWN_KEY);
 let model: CityModel | null = null;
+/** the centre of the model on screen (a new place's model replaces it only once its terrain is in) */
+let modelCentre: LngLat | null = null;
 let placeLabel = '';
 /** set when a shared link to open country is named after the nearest village */
 let placeNear = '';
@@ -78,6 +81,8 @@ const debug = {
   route: () => route?.debugInfo() ?? null,
   satellite: () => satellite?.debugInfo() ?? null,
   lesson: () => lesson?.debugInfo() ?? null,
+  /** the stop's spotlight: where (m from the centre), how wide, how far faded in */
+  spotlight: () => spotlight?.debugInfo() ?? null,
   ready: () => ready?.debugInfo() ?? null,
   steep: () => steep?.debugInfo() ?? null,
   traffic: () => traffic?.debugInfo() ?? null,
@@ -213,6 +218,7 @@ const makeAreas = (layer: AreaLayer): AreaController =>
   });
 const homes = makeAreas('homes');
 const income = makeAreas('income');
+const spotlight = new SpotlightController({ viewer, modelCentre: () => (model ? modelCentre : null) });
 const lesson = new LessonController({
   view: () => {
     if (!state.center || !model) return null;
@@ -258,6 +264,8 @@ const lesson = new LessonController({
     return a;
   },
   distance: (m) => distance(m),
+  spotlight: (focus, view) => spotlight.set(focus, view ? decodeState(view).center : null),
+  pinOrCentre: () => state.pin ?? state.center,
 });
 const ready = new ReadyLessons({
   place: () => {
@@ -319,12 +327,15 @@ bindMouseHint();
 $('gesture-hint').textContent = gestureHint();
 coarse.addEventListener('change', () => ($('gesture-hint').textContent = gestureHint()));
 if (wide.matches) setSheetOpen(true);
+/** On the projector the stop's text runs along the bottom: the model centres in the part above it (a fixed share, so it doesn't jump with the text). */
+const PROJECTOR_TEXT_SHARE = 0.2;
 const updateInsets = () => {
-  const sheet = $('sheet');
+  if (app.dataset.projector === 'on') {
+    viewer.setInsets(0, Math.round(window.innerHeight * PROJECTOR_TEXT_SHARE));
+    return;
+  }
   const visible = wide.matches && app.dataset.mode === 'model';
-  // on the projector the lesson card stands left of the model, in the panel's place
-  const left = app.dataset.projector === 'on' ? $('lesson-bar') : sheet;
-  viewer.setInsetLeft(visible ? left.getBoundingClientRect().right + 8 : 0);
+  viewer.setInsets(visible ? $('sheet').getBoundingClientRect().right + 8 : 0);
 };
 new ResizeObserver(updateInsets).observe($('sheet'));
 new ResizeObserver(updateInsets).observe($('lesson-bar'));
@@ -501,11 +512,14 @@ async function offerNearby(center: LngLat, size: AreaSize, count: number, stale:
 /**
  * Show a saved view (a lesson's stop) as it was saved: the place, and everything set on it. Unlike a
  * pasted link, which keeps what it doesn't name, a stop without a satellite image takes the image off.
+ * In the same place the camera flies to the stop's view; around the same centre at another size the
+ * new model starts from the view shown and flies on from there.
  */
 function showView(view: string): void {
   const next = decodeState(view);
   if (!next.center) return;
-  const movesOn = !model || !samePlace(next.center, state.center) || next.size !== state.size;
+  const sameCentre = !!model && samePlace(next.center, state.center);
+  const movesOn = !sameCentre || next.size !== state.size;
   if (next.route && next.route !== state.route && route.openLink(next.route)) routeSquare = true;
   traffic.setKind(next.traffic);
   traffic.setSpread(next.spread);
@@ -514,7 +528,7 @@ function showView(view: string): void {
   state = { ...state, exaggeration: next.exaggeration, contours: next.contours, style: next.style, layers: next.layers, pin: next.pin, size: next.size };
   syncControls();
   if (movesOn) {
-    void loadPlace(next.center, { camera: next.camera });
+    void loadPlace(next.center, sameCentre ? { camera: next.camera, label: placeLabel || undefined, detail: placeMetaDetail, fly: true } : { camera: next.camera });
   } else if (model) {
     model.setExaggeration(state.exaggeration);
     model.setContours(state.contours);
@@ -522,7 +536,7 @@ function showView(view: string): void {
     model.setLayers(state.layers);
     viewer.retarget();
     applyPin(model);
-    viewer.setCameraState(next.camera ?? viewer.defaultCamera(), true);
+    viewer.flyTo(next.camera ?? viewer.defaultCamera());
   }
   setDataLayer(next.data ?? 'steep');
 }
@@ -535,7 +549,8 @@ function setSize(want: AreaSize): void {
   if (state.center) void loadPlace(state.center, { label: placeLabel || undefined, detail: placeMetaDetail });
 }
 
-async function loadPlace(center: LngLat, opts: { label?: string; detail?: string; camera?: ViewState['camera'] } = {}): Promise<void> {
+/** `fly`: the new model starts from the camera shown and flies to its own view (a lesson's larger square). */
+async function loadPlace(center: LngLat, opts: { label?: string; detail?: string; camera?: ViewState['camera']; fly?: boolean } = {}): Promise<void> {
   const token = ++loadToken;
   abort?.abort();
   abort = new AbortController();
@@ -615,10 +630,15 @@ async function loadPlace(center: LngLat, opts: { label?: string; detail?: string
   route?.attach(next, center);
   applyPin(next);
   const old = model;
+  const before = opts.fly && old ? viewer.getCameraState() : null;
   model = next;
+  modelCentre = center;
   viewer.setModel(next);
   old?.dispose();
-  viewer.setCameraState(state.camera ?? viewer.defaultCamera());
+  if (before) {
+    viewer.setCameraState(before);
+    viewer.flyTo(state.camera ?? viewer.defaultCamera());
+  } else viewer.setCameraState(state.camera ?? viewer.defaultCamera());
   // after the camera: the traffic layer writes the link when its counts start loading
   traffic?.attach(next, center);
   transit?.attach(next, center);

@@ -27,6 +27,8 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { CameraState } from '../state';
 import type { CityModel, PinHit } from './cityModel';
+import { easeInOut, flight } from './flight';
+import { spotlightTree } from './spotlight';
 
 export const MAX_TILT_DEG = 70;
 export const DEFAULT_TILT_DEG = 20;
@@ -68,7 +70,8 @@ export class Viewer {
   private dirty = true;
   /** whether the last frame moved the camera (damping or an animation still running); for tests */
   moving = false;
-  private animation: { from: CameraState; to: CameraState; start: number; ms: number } | null = null;
+  /** a camera move in progress: where it heads, and the camera along the way (k from 0 to 1 of the time) */
+  private animation: { to: CameraState; at: (k: number) => CameraState; start: number; ms: number } | null = null;
   private readonly cameraListeners = new Set<() => void>();
   private readonly tapListeners = new Set<(x: number, y: number) => void>();
   private readonly raycaster = new Raycaster();
@@ -81,8 +84,9 @@ export class Viewer {
   private reducedMotion = prefersReducedMotion();
   /** frames are being rendered at another size (beginFrames): the screen waits */
   private offscreen = false;
-  /** CSS px covered by UI on the left (desktop settings panel); the model is centred in the rest */
+  /** CSS px covered by UI on the left (desktop settings panel) and at the bottom (the projector's text); the model is centred in the rest */
   private insetLeft = 0;
+  private insetBottom = 0;
   readonly small = isSmallDevice();
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -267,22 +271,37 @@ export class Viewer {
     this.dirty = true;
   }
 
-  setInsetLeft(px: number): void {
-    if (Math.abs(px - this.insetLeft) < 1) return;
-    this.insetLeft = px;
+  setInsets(left: number, bottom = 0): void {
+    if (Math.abs(left - this.insetLeft) < 1 && Math.abs(bottom - this.insetBottom) < 1) return;
+    this.insetLeft = left;
+    this.insetBottom = bottom;
     this.resize();
+  }
+
+  /** The insets as they apply: one that would leave too little of the canvas is ignored. */
+  private insets(): { left: number; bottom: number } {
+    const size = this.renderer.getSize(new Vector2());
+    return { left: this.insetLeft < size.x * 0.6 ? this.insetLeft : 0, bottom: this.insetBottom < size.y * 0.5 ? this.insetBottom : 0 };
   }
 
   /** Aspect ratio of the part of the canvas not covered by UI. */
   private visibleAspect(): number {
     const size = this.renderer.getSize(new Vector2());
-    return Math.max(0.2, (size.x - this.insetLeft) / size.y);
+    const { left, bottom } = this.insets();
+    return Math.max(0.2, (size.x - left) / Math.max(1, size.y - bottom));
+  }
+
+  /** The vertical field of view of the part of the canvas not covered by UI (radians). */
+  private visibleVfov(): number {
+    const size = this.renderer.getSize(new Vector2());
+    const share = Math.max(0.1, (size.y - this.insets().bottom) / Math.max(1, size.y));
+    return 2 * Math.atan(Math.tan(MathUtils.degToRad(this.camera.fov) / 2) * share);
   }
 
   /** Default framing: near top-down (~20° off vertical), north up, whole square in view. */
   defaultCamera(): CameraState {
     const s = this.model?.sizeM ?? 2000;
-    const vfov = MathUtils.degToRad(this.camera.fov);
+    const vfov = this.visibleVfov();
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.visibleAspect());
     const half = s * 0.62;
     const distance = Math.max(half / Math.tan(vfov / 2), half / Math.tan(hfov / 2));
@@ -307,11 +326,41 @@ export class Viewer {
       let az = c.azimuth;
       while (az - from.azimuth > 180) az -= 360;
       while (az - from.azimuth < -180) az += 360;
-      this.animation = { from, to: { ...c, azimuth: az }, start: performance.now(), ms: 650 };
+      const to = { ...c, azimuth: az };
+      const at = (k: number): CameraState => {
+        const e = easeInOut(k);
+        const lerp = (a: number, b: number) => a + (b - a) * e;
+        return {
+          azimuth: lerp(from.azimuth, to.azimuth),
+          tilt: lerp(from.tilt, to.tilt),
+          distance: from.distance * (to.distance / from.distance) ** e,
+          targetE: lerp(from.targetE, to.targetE),
+          targetN: lerp(from.targetN, to.targetN),
+        };
+      };
+      this.animation = { to, at, start: performance.now(), ms: 650 };
       this.dirty = true;
       return;
     }
+    this.animation = null;
     this.applyCamera(c);
+  }
+
+  /**
+   * Fly to a view (a lesson's next stop): the camera rises on a far move and comes down on the new
+   * view, at a calm pace (see flight.ts). Returns how long it takes (ms); 0 where the visitor asked
+   * for less motion, and the camera is there at once.
+   */
+  flyTo(c: CameraState): number {
+    if (this.reducedMotion) {
+      this.setCameraState(c);
+      return 0;
+    }
+    const from = this.getCameraState();
+    const f = flight(from, c, 2 * Math.tan(this.visibleVfov() / 2) * this.visibleAspect());
+    this.animation = { to: f.at(1), at: f.at, start: performance.now(), ms: f.ms };
+    this.dirty = true;
+    return f.ms;
   }
 
   private applyCamera(c: CameraState): void {
@@ -423,7 +472,8 @@ export class Viewer {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // shift the projection centre into the uncovered area
-    if (this.insetLeft > 0 && this.insetLeft < w * 0.6) this.camera.setViewOffset(w, h, -this.insetLeft / 2, 0, w, h);
+    const { left, bottom } = this.insets();
+    if (left > 0 || bottom > 0) this.camera.setViewOffset(w, h, -left / 2, bottom / 2, w, h);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.dirty = true;
@@ -435,25 +485,23 @@ export class Viewer {
     if (this.offscreen) return;
     this.frameListeners.forEach((fn) => fn(dt));
     if (this.animation) {
-      const { from, to, start, ms } = this.animation;
+      const { at, start, ms } = this.animation;
       const k = Math.min(1, (now - start) / ms);
-      const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
-      const lerp = (a: number, b: number) => a + (b - a) * e;
-      this.applyCamera({
-        azimuth: lerp(from.azimuth, to.azimuth),
-        tilt: lerp(from.tilt, to.tilt),
-        distance: from.distance * (to.distance / from.distance) ** e,
-        targetE: lerp(from.targetE, to.targetE),
-        targetN: lerp(from.targetN, to.targetN),
-      });
+      this.applyCamera(at(k));
       if (k >= 1) this.animation = null;
     }
     const moved = this.controls.update();
     this.moving = moved || !!this.animation;
     if (moved || this.dirty) {
       this.dirty = false;
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
     }
+  }
+
+  private draw(): void {
+    // whatever a layer added since the last frame gets the spotlight's shader before it is first drawn
+    spotlightTree(this.stage);
+    this.renderer.render(this.scene, this.camera);
   }
 
   /** Render the current view at a fixed size, independent of the screen. */
@@ -485,7 +533,8 @@ export class Viewer {
     const prevRatio = this.renderer.getPixelRatio();
     const prevFov = this.camera.fov;
     // keep at least the horizontal field of view the user sees on screen
-    const screenAspect = this.visibleAspect();
+    const screen = this.renderer.getSize(new Vector2());
+    const screenAspect = Math.max(0.2, (screen.x - this.insets().left) / screen.y);
     const hTan = Math.tan(MathUtils.degToRad(prevFov) / 2) * screenAspect;
     this.offscreen = true;
     if (opts.hideScreen) this.canvas.style.visibility = 'hidden';
@@ -499,7 +548,7 @@ export class Viewer {
       width: w,
       height: h,
       frame: () => {
-        this.renderer.render(this.scene, this.camera);
+        this.draw();
         return this.renderer.domElement;
       },
       end: () => {
@@ -532,5 +581,7 @@ function makeContactShadow(sizeM: number, plinth: number): Mesh<PlaneGeometry, M
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(sizeM * 0.03, -plinth - sizeM * 0.004, sizeM * 0.03);
   mesh.renderOrder = -1;
+  // the model's shadow on the page stays whole when a stop lights only part of the model
+  mesh.userData.noSpotlight = true;
   return mesh;
 }

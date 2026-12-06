@@ -91,6 +91,11 @@ export function distance(m: number): string {
   return m < 950 ? `${num(Math.round(m / 50) * 50)} m` : `${num(m / 1000, m < 9950 ? 1 : 0)} km`;
 }
 
+/** A length that was set, as it is (a spotlight's radius): "120 m", "1 km", "1.5 km". */
+export function length(m: number): string {
+  return m < 1000 ? `${num(Math.round(m))} m` : `${num(m / 1000, m % 1000 ? 1 : 0)} km`;
+}
+
 /** The direction for a bearing, in a phrase like "1.9 km north-east". */
 export function direction(bearingDeg: number): string {
   return t.compass[Math.round((((bearingDeg % 360) + 360) % 360) / 45) % 8];

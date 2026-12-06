@@ -515,6 +515,20 @@ export const en = {
   projectorOff: 'Leave projector view',
   lessonLevels: (path: string) => `Levels: ${path}`,
   lessonNoLevel3: 'No task at level III yet: a lesson usually ends with a judgement (judge, evaluate, discuss), written in the exercise book.',
+
+  // presenting: an opening before the task, and a spotlight on part of the model
+  openingLabel: 'Opening, before the task',
+  figureLabel: 'Big number or year',
+  figureHint: 'e.g. 1250 or 312 m',
+  headlineLabel: 'One sentence with it',
+  headlineHint: 'One sentence the class reads first',
+  openingNote: 'Shown first, in large type; the task follows on the next press.',
+  focusLabel: 'Spotlight',
+  focusNone: 'No spotlight',
+  focusAround: (d: string) => `${d} around the pin`,
+  focusPreview: (d: string) => `Spotlight: ${d} around a spot`,
+  focusSaved: 'The spotlight is around where the pin is now: the rest of the model fades while the stop is shown. To move it, put the pin elsewhere and choose again.',
+  focusShowStopFirst: 'Show this stop first (its title in the list), then choose the spotlight.',
 };
 
 export type Messages = typeof en;

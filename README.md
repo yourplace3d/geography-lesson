@@ -42,12 +42,28 @@ II in geography, III in history; in history `interpretieren`, `erörtern` and `d
 The player shows the operator in the lesson's language with its level and a one-line hint, builds the board
 picture from the stops before (a stop's own part waits until the teacher adds it, by its button or by the next
 press of Next, Page Down or the right arrow, like a build in a slide show), keeps the expected answer behind a
-button (the link and the file carry it unless the teacher ticks "Leave out the expected answers"), and has a projector view (large
-type, the card beside the model, the panel away). Page Down and Page Up (a presenter's clicker) move between
+button (the link and the file carry it unless the teacher ticks "Leave out the expected answers"), and has a projector view (see
+Presenting). Page Down and Page Up (a presenter's clicker) move between
 stops, and so do the arrow keys on the card. In the link a stop is an array by position
-(`[title, task, view, check, op, board, expect]`, empty ends dropped) and the lesson carries `v`, `sj`
+(`[title, task, view, check, op, board, expect, figure, headline, focus]`, empty ends dropped) and the lesson carries `v`, `sj`
 (subject) and `l` (language); the file has `version: 2`, `subject` and `lang`. Older links and files open:
 without a subject a lesson is geography, without a language it shows in the viewer's.
+
+**Presenting**: between stops of the same place the camera flies instead of jumping (`src/scene/flight.ts`):
+it rises on a far move so the class sees where it goes and comes down on the next stop, along the
+zoom-and-pan path of van Wijk and Nuij (2003), at a calm pace (0.7–3.2 s); a larger square around the same
+centre loads and then flies out from the view shown; where the device asks for less motion it jumps. A stop
+can open with a **big number or year and one sentence** (`figure`, `headline`): the player shows them first,
+large, and the task follows on the next press, then the board part, then the next stop; going back shows a
+stop as it was left. A stop can have a **spotlight** (`focus`, `<lat>,<lon>,<metres>`, set in the stop's
+editor around where the pin is): once the camera has arrived, the model fades back (greyer, a shade darker than
+the page) outside that circle on the ground (`src/scene/spotlight.ts`: a few lines added to every mesh's shader before it is first
+drawn, one set of uniforms for the scene; `src/ui/spotlight.ts` fades it in and out). The **projector view**
+keeps the screen for the model: the stop's text runs in a large bar along the bottom with a small dock of
+buttons at its end, the model centres in the part above it, and the board picture shows at the top right only
+when needed (a tab at each new stop, open when a part is added). The new fields come last in a stop's array,
+so apps from before skip them. "Our town in 3D" opens its relief stop with the height difference measured on
+the place.
 
 ## Counting
 

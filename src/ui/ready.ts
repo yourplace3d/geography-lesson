@@ -93,7 +93,7 @@ export class ReadyLessons {
       // the place may have changed while the picture was looked for
       const now = this.host.place();
       if (!now || now.center.lat !== here.center.lat || now.center.lon !== here.center.lon || this.pending !== template) return;
-      const lesson = adaptTemplate(template, here.center, lng, { distance: (s) => this.host.distance(s), image, place: here.name });
+      const lesson = adaptTemplate(template, here.center, lng, { distance: (s) => this.host.distance(s), image, place: here.name, stats: here.stats });
       this.pending = null;
       if (!this.host.useLesson(lesson)) return;
       count('ready', template.id);

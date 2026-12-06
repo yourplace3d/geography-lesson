@@ -25,7 +25,16 @@ export interface Stop {
   board?: string;
   /** what a good answer contains, for the teacher; shown on the projector only when asked */
   expect?: string;
+  /** a big number or year that opens the stop, large, before its task ("1250", "312 m") */
+  figure?: string;
+  /** one sentence that opens the stop with the figure; the task follows on the next press */
+  headline?: string;
+  /** the stop's spotlight: the model fades outside this circle (see Focus) */
+  focus?: string;
 }
+
+/** The stop opens with a big number or year and a sentence: its task waits for the next press. */
+export const hasOpening = (s: Stop): boolean => !!(s.figure || s.headline);
 
 /**
  * A checked task: the class puts the pin on the answer and the app says whether it's right.
@@ -74,6 +83,28 @@ export function judge(check: Check, a: PinAnswer): Verdict {
   return d <= check.radius ? { ok: true } : { ok: false, reason: 'far', distance: d };
 }
 
+/**
+ * A stop's spotlight: the model fades outside a circle on the ground, so the class looks at the part
+ * the stop is about. Written `<lat>,<lon>,<metres>`, the same in the link and the file.
+ */
+export interface Focus {
+  lat: number;
+  lon: number;
+  radius: number;
+}
+
+export const FOCUS_RADII = [100, 250, 500, 1000] as const;
+
+export function parseFocus(raw: unknown): Focus | null {
+  const m = typeof raw === 'string' ? /^(-?\d{1,2}(?:\.\d{1,6})?),(-?\d{1,3}(?:\.\d{1,6})?),(\d{1,4})$/.exec(raw) : null;
+  if (!m) return null;
+  const [lat, lon, radius] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || radius < 20 || radius > 4000) return null;
+  return { lat, lon, radius };
+}
+
+export const formatFocus = (f: Focus): string => `${f.lat.toFixed(5)},${f.lon.toFixed(5)},${Math.round(f.radius)}`;
+
 /** A view without its pin: a checked stop starts with the pin back at the centre, so it gives nothing away. */
 export function withoutPin(view: string): string {
   const p = new URLSearchParams(view);
@@ -99,6 +130,9 @@ export const TITLE_MAX = 80;
 export const TASK_MAX = 500;
 export const BOARD_MAX = 240;
 export const EXPECT_MAX = 500;
+/** a number or a year, with its unit: "1250", "312 m", "-40 %" */
+export const FIGURE_MAX = 16;
+export const HEADLINE_MAX = 160;
 /** Links longer than this are refused by some messengers and school platforms; a lesson file has no such limit. */
 export const LINK_COMFORT = 8000;
 const VIEW_MAX = 13000;
@@ -114,7 +148,11 @@ const text = (v: unknown, max: number): string =>
 /** A stop from anything read from a link or a file, or null if its view isn't one. */
 function cleanStop(raw: unknown): Stop | null {
   const o = raw as Stop;
-  const [title, task, view, check, op, board, expect] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [o.title, o.task, o.view, o.check, o.op, o.board, o.expect] : [];
+  const [title, task, view, check, op, board, expect, figure, headline, focus] = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? [o.title, o.task, o.view, o.check, o.op, o.board, o.expect, o.figure, o.headline, o.focus]
+      : [];
   if (typeof view !== 'string' || view.length > VIEW_MAX || !decodeState(view).center) return null;
   const stop: Stop = { title: text(title, TITLE_MAX), task: text(task, TASK_MAX), view };
   const c = parseCheck(check);
@@ -125,12 +163,19 @@ function cleanStop(raw: unknown): Stop | null {
   if (b) stop.board = b;
   const e = text(expect, EXPECT_MAX);
   if (e) stop.expect = e;
+  // one line each: a figure and a headline don't break
+  const f = text(figure, FIGURE_MAX).replace(/\s+/g, ' ');
+  if (f) stop.figure = f;
+  const h = text(headline, HEADLINE_MAX).replace(/\s+/g, ' ');
+  if (h) stop.headline = h;
+  const spot = parseFocus(focus);
+  if (spot) stop.focus = formatFocus(spot);
   return stop;
 }
 
 /** A stop as a link carries it: an array by position, without the empty parts at the end. */
 function packStop(s: Stop): string[] {
-  const a = [s.title, s.task, s.view, s.check ?? '', s.op ?? '', s.board ?? '', s.expect ?? ''];
+  const a = [s.title, s.task, s.view, s.check ?? '', s.op ?? '', s.board ?? '', s.expect ?? '', s.figure ?? '', s.headline ?? '', s.focus ?? ''];
   while (a.length > 3 && !a[a.length - 1]) a.pop();
   return a;
 }

@@ -6,11 +6,12 @@
  * A lesson leaves the device as a link or as a file, when the teacher asks for one.
  */
 
-import { lang, MESSAGES, t, type Lang } from '../i18n';
+import { lang, length, MESSAGES, t, type Lang } from '../i18n';
 import { hintOf, judges, LEVEL_MARK, levelOf, operatorById, operatorsFor, SPANS, SUBJECTS, type Operator, type Subject } from '../operators';
 import { count } from '../count';
 import { formatCheck, judge, parseCheck, withoutPin, type Check, type PinAnswer } from '../lesson';
-import { BOARD_MAX, boardAt, EXPECT_MAX, lessonSubject, levelPath, withoutExpected } from '../lesson';
+import { BOARD_MAX, boardAt, EXPECT_MAX, FIGURE_MAX, FOCUS_RADII, formatFocus, hasOpening, HEADLINE_MAX, lessonSubject, levelPath, parseFocus, withoutExpected, type Focus } from '../lesson';
+import { decodeState, samePlace } from '../state';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
 
 export interface LessonHost {
@@ -34,6 +35,10 @@ export interface LessonHost {
   answer(spot: { lat: number; lon: number } | null): PinAnswer | null;
   /** a distance in the visitor's units ("120 m") */
   distance(m: number): string;
+  /** light a stop's spotlight (null: none); the stop's view names its place */
+  spotlight(focus: Focus | null, view: string | null): void;
+  /** where the pin stands: where someone put it, else the middle of the square; null before a place is open */
+  pinOrCentre(): { lat: number; lon: number } | null;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -61,6 +66,8 @@ export class LessonController {
   private boardOpen = true;
   /** the stops whose board part the teacher added while playing */
   private added = new Set<number>();
+  /** the stops whose task came after their opening (a big number and a sentence) */
+  private revealed = new Set<number>();
 
   constructor(private readonly host: LessonHost) {
     this.draft = this.readDraft();
@@ -74,7 +81,7 @@ export class LessonController {
   }
 
   debugInfo(): unknown {
-    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, projector: this.big, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title } : null };
+    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, projector: this.big, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title, phase: this.pendingOpening() ? 'opening' : 'task' } : null };
   }
 
   /** Open the lesson a link names (the part after "#"). False if the link isn't a lesson's. */
@@ -116,6 +123,7 @@ export class LessonController {
   private start(lesson: Lesson, code: string, index: number): void {
     this.play = { lesson, code, index: -1 };
     this.added.clear();
+    this.revealed.clear();
     this.host.playing(true);
     $('lesson-bar').hidden = false;
     this.goTo(index);
@@ -127,10 +135,17 @@ export class LessonController {
     const i = Math.max(0, Math.min(p.lesson.stops.length - 1, index));
     const stop = p.lesson.stops[i];
     const moved = i !== p.index;
+    // back to a stop: it shows as it was left, its task in view (like a slide show going back)
+    if (p.index >= 0 && i < p.index) this.revealed.add(i);
     p.index = i;
     $('lesson-count').textContent = [p.lesson.title, t.lessonStopOf(i + 1, p.lesson.stops.length)].filter(Boolean).join(' · ');
     $('lesson-stop-title').textContent = stop.title;
     $('lesson-stop-title').hidden = !stop.title;
+    $('lesson-opening').hidden = !hasOpening(stop);
+    $('lesson-figure').textContent = stop.figure ?? '';
+    $('lesson-figure').hidden = !stop.figure;
+    $('lesson-headline').textContent = stop.headline ?? '';
+    $('lesson-headline').hidden = !stop.headline;
     $('lesson-task').textContent = stop.task;
     $('lesson-task').hidden = !stop.task;
     const op = operatorById(stop.op);
@@ -149,16 +164,18 @@ export class LessonController {
     $('lesson-expect').hidden = !stop.expect;
     $('lesson-expect-text').textContent = stop.expect ?? '';
     if (moved) this.showExpect(false);
-    this.renderBoard();
+    // on the projector the board picture shows only when needed: folded at a new stop, open when a part comes
+    if (moved && this.big) this.boardOpen = false;
     const check = parseCheck(stop.check);
     $('lesson-check').hidden = !check;
     if (check) $('lesson-check-hint').textContent = check.kind === 'high' ? t.checkHintHigh : check.kind === 'low' ? t.checkHintLow : t.checkHintSpot;
     if (moved) this.result('');
     $<HTMLButtonElement>('lesson-back').disabled = i === 0;
-    this.updateNext();
+    this.renderPhase();
     const hash = `#${lessonHash(p.code, i)}`;
     if (hash !== location.hash) history.replaceState(null, '', hash);
     if (moved) this.host.show(stop.view);
+    this.syncSpotlight();
   }
 
   /** Leave the player. The lesson played becomes the one being built, so it can be changed. */
@@ -177,18 +194,41 @@ export class LessonController {
     this.render();
   }
 
-  /** The stop's board part, if it has one the teacher hasn't added yet. */
-  private pendingBoard(): boolean {
+  /** The stop opens with a big number and a sentence, and its task hasn't come yet. */
+  private pendingOpening(): boolean {
     const p = this.play;
-    return !!p && !!p.lesson.stops[p.index]?.board && !this.added.has(p.index);
+    const stop = p?.lesson.stops[p.index];
+    return !!p && !!stop && hasOpening(stop) && !this.revealed.has(p.index);
   }
 
-  /** Next, Page Down and the right arrow: first the stop's board part, then the next stop. */
+  /** The stop's board part, if it has one the teacher hasn't added yet (it comes after the task). */
+  private pendingBoard(): boolean {
+    const p = this.play;
+    return !!p && !!p.lesson.stops[p.index]?.board && !this.added.has(p.index) && !this.pendingOpening();
+  }
+
+  /** Next, Page Down and the right arrow: the stop's task after its opening, then its board part, then the next stop. */
   private forward(): void {
     const p = this.play;
     if (!p) return;
-    if (this.pendingBoard()) this.addBoard();
+    if (this.pendingOpening()) this.reveal();
+    else if (this.pendingBoard()) this.addBoard();
     else this.goTo(p.index + 1);
+  }
+
+  /** The task comes in after the stop's opening. */
+  private reveal(): void {
+    const p = this.play;
+    if (!p) return;
+    this.revealed.add(p.index);
+    this.renderPhase();
+  }
+
+  /** What the stop shows now: its opening alone, or its task (the opening stays above it, smaller). */
+  private renderPhase(): void {
+    $('lesson-bar').dataset.phase = this.pendingOpening() ? 'opening' : 'task';
+    this.renderBoard();
+    this.updateNext();
   }
 
   private addBoard(): void {
@@ -202,7 +242,7 @@ export class LessonController {
 
   private updateNext(): void {
     const p = this.play;
-    if (p) $<HTMLButtonElement>('lesson-next').disabled = p.index === p.lesson.stops.length - 1 && !this.pendingBoard();
+    if (p) $<HTMLButtonElement>('lesson-next').disabled = p.index === p.lesson.stops.length - 1 && !this.pendingOpening() && !this.pendingBoard();
   }
 
   /**
@@ -213,9 +253,11 @@ export class LessonController {
     const p = this.play;
     if (!p) return;
     const parts = boardAt(p.lesson, p.index, this.added.has(p.index));
-    $('lesson-board').hidden = !p.lesson.stops.some((s) => s.board);
+    // nothing on the board yet and nothing to add here: no board picture to show
+    $('lesson-board').hidden = !parts.length && !this.pendingBoard();
     const list = $('lesson-board-list');
     list.hidden = !this.boardOpen || !parts.length;
+    $('lesson-board').dataset.open = String(!list.hidden);
     $('lesson-board-btn').setAttribute('aria-expanded', String(this.boardOpen));
     list.replaceChildren(...parts.map((part) => el('li', { class: part.index === p.index ? 'lesson-board-part is-new' : 'lesson-board-part' }, part.text)));
     $('lesson-board-add').hidden = !this.pendingBoard();
@@ -233,7 +275,14 @@ export class LessonController {
     const b = $('lesson-projector');
     // the button says what it does next ("Leave projector view"), so it is no toggle with a pressed state
     b.textContent = on ? t.projectorOff : t.projectorOn;
+    // the projector keeps the screen for the model: the board picture folds to a tab until a part comes
+    this.boardOpen = !on;
+    this.renderBoard();
     this.host.projector(on);
+    // a clicker's Enter or a space bar then moves on (or does nothing), rather than leaving the projector view
+    const next = $<HTMLButtonElement>('lesson-next');
+    if (on && !next.disabled) next.focus({ preventScroll: true });
+    else if (on) b.blur();
   }
 
   /** The class asks whether the pin is on the answer. */
@@ -338,9 +387,12 @@ export class LessonController {
   private update(index: number, patch: Partial<Stop>, redraw = true): void {
     const merge = (s: Stop): Stop => {
       const out: Stop = { ...s, ...patch };
-      // an emptied board part or expected answer is no part at all
+      // an emptied board part, expected answer, opening or spotlight is none at all
       if (!out.board?.trim()) delete out.board;
       if (!out.expect?.trim()) delete out.expect;
+      if (!out.figure?.trim()) delete out.figure;
+      if (!out.headline?.trim()) delete out.headline;
+      if (!out.focus) delete out.focus;
       return out;
     };
     this.draft = { ...this.draft, stops: this.draft.stops.map((s, i) => (i === index ? merge(s) : s)) };
@@ -454,6 +506,13 @@ export class LessonController {
     const levels = $('lesson-levels');
     levels.hidden = !path.length;
     levels.textContent = path.length ? [t.lessonLevels(path.map((l) => LEVEL_MARK[l]).join(' → ')), path.some(judges) ? '' : t.lessonNoLevel3].filter(Boolean).join(' ') : '';
+    this.syncSpotlight();
+  }
+
+  /** The spotlight of the stop playing, or of the stop whose editor is open; none otherwise. */
+  private syncSpotlight(): void {
+    const stop = this.play ? this.play.lesson.stops[this.play.index] : this.editing !== null ? this.draft.stops[this.editing] : null;
+    this.host.spotlight(stop ? parseFocus(stop.focus) : null, stop?.view ?? null);
   }
 
   private item(stop: Stop, i: number): HTMLLIElement {
@@ -495,8 +554,11 @@ export class LessonController {
         const level = levelOf(op, subject);
         li.append(el('p', { class: 'lesson-op-preview' }, ...(level ? [el('span', { class: 'lesson-level', textContent: LEVEL_MARK[level] }), ' '] : []), op.name[words]));
       }
+      if (hasOpening(stop)) li.append(el('p', { class: 'lesson-opening-preview' }, ...(stop.figure ? [el('strong', {}, stop.figure), ' '] : []), stop.headline ?? ''));
       if (stop.task) li.append(el('p', { class: 'lesson-task-preview' }, stop.task));
       if (check) li.append(el('p', { class: 'lesson-check-preview' }, `✓ ${this.checkLabel(check)}`));
+      const spot = parseFocus(stop.focus);
+      if (spot) li.append(el('p', { class: 'lesson-check-preview lesson-focus-preview' }, `◎ ${t.focusPreview(length(spot.radius))}`));
       return li;
     }
     const title = el('input', { type: 'text', class: 'lesson-edit-title', maxLength: TITLE_MAX, value: stop.title, placeholder: t.lessonStopTitle });
@@ -558,8 +620,49 @@ export class LessonController {
     expect.setAttribute('aria-label', t.expectLabel);
     expect.addEventListener('input', () => this.update(i, { expect: expect.value }, false));
     const labelled = (text: string, field: HTMLElement) => el('label', { class: 'lesson-field' }, el('span', {}, text), field);
-    li.append(el('div', { class: 'lesson-editor' }, title, opRow, opSource, task, checkRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
+    // the opening: a big number or year and a sentence, before the task
+    const figure = el('input', { type: 'text', class: 'lesson-edit-figure', maxLength: FIGURE_MAX, value: stop.figure ?? '', placeholder: t.figureHint });
+    figure.setAttribute('aria-label', t.figureLabel);
+    figure.addEventListener('input', () => this.update(i, { figure: figure.value }, false));
+    const headline = el('input', { type: 'text', class: 'lesson-edit-headline', maxLength: HEADLINE_MAX, value: stop.headline ?? '', placeholder: t.headlineHint });
+    headline.setAttribute('aria-label', t.headlineLabel);
+    headline.addEventListener('input', () => this.update(i, { headline: headline.value }, false));
+    const opening = el('div', { class: 'lesson-field lesson-opening-edit' }, el('span', {}, t.openingLabel), el('div', { class: 'lesson-opening-row' }, figure, headline), el('p', { class: 'lesson-op-source' }, t.openingNote));
+    // the spotlight: around where the pin is
+    const spot = parseFocus(stop.focus);
+    const spotPick = el('select', { class: 'lesson-edit-focus' });
+    spotPick.setAttribute('aria-label', t.focusLabel);
+    spotPick.append(el('option', { value: '', textContent: t.focusNone, selected: !spot }));
+    const radii: number[] = [...FOCUS_RADII];
+    // a radius from a file that the list doesn't have stays chosen
+    if (spot && !radii.includes(spot.radius)) radii.push(spot.radius);
+    for (const r of radii.sort((a, b) => a - b)) spotPick.append(el('option', { value: String(r), textContent: t.focusAround(length(r)), selected: spot?.radius === r }));
+    spotPick.addEventListener('change', () => this.setFocus(i, spotPick.value));
+    const spotRow = el('label', { class: 'lesson-check-edit' }, el('span', {}, t.focusLabel), spotPick);
+    li.append(el('div', { class: 'lesson-editor' }, title, opening, opRow, opSource, task, checkRow, spotRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
     return li;
+  }
+
+  /**
+   * Give a stop a spotlight (or none), around where the pin is now. The pin must be in the stop's own
+   * place: a spotlight chosen while another place is shown would light nothing there.
+   */
+  private setFocus(index: number, value: string): void {
+    const stop = this.draft.stops[index];
+    if (!value) {
+      this.note('');
+      this.update(index, { focus: '' });
+      return;
+    }
+    const here = this.host.view();
+    const at = this.host.pinOrCentre();
+    if (!here || !at || !samePlace(decodeState(here).center, decodeState(stop.view).center)) {
+      this.note(t.focusShowStopFirst);
+      this.render();
+      return;
+    }
+    this.update(index, { focus: formatFocus({ lat: at.lat, lon: at.lon, radius: Number(value) }) });
+    this.note(t.focusSaved);
   }
 
   private checkLabel(c: Check): string {

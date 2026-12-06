@@ -10,6 +10,8 @@ import { isWebGL2Available, Viewer } from './scene/viewer';
 import { readLessonHash } from './lesson';
 import { LessonController } from './ui/lesson';
 import { ReadyLessons, readTemplateHash } from './ui/ready';
+import { ExampleLessons } from './ui/example';
+import { readExampleHash } from './examples';
 import { countVisit } from './count';
 import { clampSize, decodeState, encodeState, samePlace, type AreaSize, type BuildingStyle, type DataLayerId, type Layers, type TrafficKind, type ViewState } from './state';
 import { makePoster, posterFileName } from './ui/poster';
@@ -84,6 +86,8 @@ const debug = {
   /** the stop's spotlight: where (m from the centre), how wide, how far faded in */
   spotlight: () => spotlight?.debugInfo() ?? null,
   ready: () => ready?.debugInfo() ?? null,
+  /** how far the camera stands to show a whole square of this size, on this screen (for tests) */
+  squareDistance: (size: number) => squareDistance(size),
   steep: () => steep?.debugInfo() ?? null,
   traffic: () => traffic?.debugInfo() ?? null,
   transit: () => transit?.debugInfo() ?? null,
@@ -267,6 +271,8 @@ const lesson = new LessonController({
   spotlight: (focus, view) => spotlight.set(focus, view ? decodeState(view).center : null),
   pinOrCentre: () => state.pin ?? state.center,
 });
+/** How far the camera stands to show a whole square of this size, on this screen. */
+const squareDistance = (size: number): number => (viewer.defaultCamera().distance * size) / (model?.sizeM ?? state.size);
 const ready = new ReadyLessons({
   place: () => {
     if (!model || !state.center || debug.stage !== 'ready') return null;
@@ -274,7 +280,7 @@ const ready = new ReadyLessons({
     return { center: state.center, size: state.size, stats: { buildings: s.buildings, minElev: s.minElev, maxElev: s.maxElev, seaShare: s.seaShare }, name: placeLabel || placeNear };
   },
   resize: (size) => setSize(size),
-  distance: (size) => (viewer.defaultCamera().distance * size) / (model?.sizeM ?? state.size),
+  distance: squareDistance,
   satellite: () => satellite.latest(),
   useLesson: (l) => {
     const ok = lesson.replace(l);
@@ -301,6 +307,11 @@ const ready = new ReadyLessons({
     ]);
     $<HTMLInputElement>('search-input').focus();
   },
+  say: (message, ms) => toast(message, ms),
+});
+const examples = new ExampleLessons({
+  distance: squareDistance,
+  present: (l) => lesson.present(l),
   say: (message, ms) => toast(message, ms),
 });
 
@@ -351,9 +362,14 @@ traffic.setSpread(state.spread);
 setDataLayer(state.data ?? 'steep');
 countVisit(lessonLink ? 'lesson' : 'app');
 const templateLink = readTemplateHash(location.hash);
+const exampleLink = readExampleHash(location.hash);
 if (lessonLink) {
   setMode('landing');
   void lesson.openLink(location.hash);
+} else if (exampleLink) {
+  // the example plays at once; its link becomes the lesson's
+  setMode('landing');
+  void examples.open(exampleLink);
 } else if (templateLink) {
   setMode('landing');
   history.replaceState(null, '', location.pathname + location.search);
@@ -373,6 +389,11 @@ window.addEventListener('hashchange', () => {
   if (tpl) {
     history.replaceState(null, '', location.pathname + location.search);
     ready.choose(tpl);
+    return;
+  }
+  const ex = readExampleHash(location.hash);
+  if (ex) {
+    void examples.open(ex);
     return;
   }
   const next = decodeState(location.hash, state);
@@ -663,7 +684,8 @@ async function loadPlace(center: LngLat, opts: { label?: string; detail?: string
       debug.timings.buildings = performance.now() - t0;
       describe();
       const count = next.stats().buildings;
-      if (count < FEW_BUILDINGS) void offerNearby(center, size, count, stale);
+      // a lesson keeps its square: no offer to move it (a stop in open country has few buildings)
+      if (count < FEW_BUILDINGS && !lesson.playing) void offerNearby(center, size, count, stale);
     },
     (err) => {
       if (stale()) return;

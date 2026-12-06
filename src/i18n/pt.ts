@@ -461,6 +461,10 @@ export const pt: Messages = {
           ? `${Math.round(value * 100)}% do quadrado é mar, e a aula precisa de pelo menos ${Math.round(min * 100)}%.`
           : `${Math.round(value * 100)}% do quadrado é mar, e a aula permite no máximo ${Math.round((max ?? 0) * 100)}%.`,
   readyMade: (n) => `Sua aula está pronta: ${n} paradas para este lugar. Mude o que quiser e copie o link para a turma.`,
+  exampleTitle: 'Uma aula de exemplo',
+  exampleLede: 'Uma aula pronta sobre um lugar real, para ver o que uma aula pode ser. Ela roda como a turma a vê; “Alterar esta aula” mostra como foi montada.',
+  exampleOpen: 'Ver o exemplo',
+  exampleStarted: 'Uma aula de exemplo: “Avançar” (ou Page Down) segue passo a passo. “Alterar esta aula” mostra como foi montada.',
 
   // 3D Teaching: a página inicial
   landPageTitle: '3D Teaching · aulas de geografia num modelo 3D de qualquer lugar',
@@ -470,6 +474,7 @@ export const pt: Messages = {
   landLede: 'Busque uma cidade, um vale ou um litoral e veja como modelo 3D, com o relevo real e cada prédio mapeado. Prepare vistas, dê uma tarefa a cada uma e mostre-as à turma no projetor, parada por parada. Ou compartilhe-as como um só link, que abre em qualquer celular, tablet ou computador. Sem conta.',
   landBuild: 'Montar uma aula',
   landReadyLede: 'Escolha uma e busque o seu lugar: a aula é montada para ele, depois de conferir que o lugar combina com o tema. Você pode mudar cada parada.',
+  landExampleLede: 'Veja uma aula pronta antes de montar a sua: ela roda como a turma a vê, com a câmera voando de um lugar a outro. Depois, “Alterar esta aula” mostra como foi montada.',
   landStepsTitle: 'Como funciona',
   landStep1: 'Escolha um lugar.',
   landStep1Text: 'Qualquer endereço, vila ou cidade do mundo, num quadrado de 300 m a 4 km.',

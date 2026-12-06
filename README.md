@@ -1,8 +1,8 @@
 # 3D Teaching
 
 **Geography lessons on a 3D model of any place. A teacher collects views of the model as stops, writes a
-task for each, and gives the class one link. Ready-made lessons adapt to the teacher's own place. Free,
-no account, works on a tablet.**
+task for each, and gives the class one link. Ready-made lessons adapt to the teacher's own place; an
+example lesson on Athens shows what a finished lesson can be. Free, no account, works on a tablet.**
 
 **[Open 3D Teaching →](https://yourplace3d.github.io/geography-lesson/)** · [The app](https://yourplace3d.github.io/geography-lesson/app/) · [How it works](https://yourplace3d.github.io/geography-lesson/about/) · [Changelog](CHANGELOG.md)
 
@@ -10,9 +10,10 @@ no account, works on a tablet.**
 
 ## The pages
 
-- `/` (`index.html`, `src/landing.ts`): the landing page. What it is, the ready-made lessons (each opens
-  the app at `app/#tpl=<id>`), and “Open a lesson file”, which turns the file into a lesson link. A lesson
-  or view link that lands here is passed on to the app.
+- `/` (`index.html`, `src/landing.ts`): the landing page. What it is, the example lesson (it plays in the
+  app at `app/#ex=<id>`), the ready-made lessons (each opens the app at `app/#tpl=<id>`), and “Open a lesson
+  file”, which turns the file into a lesson link. A lesson, view, ready-made or example link that lands here
+  is passed on to the app.
 - `/app/` (`app/index.html`, `src/main.ts`): the app, with the lesson builder and player in its panel.
 - `/about/`: how it works, privacy and data sources.
 
@@ -30,6 +31,25 @@ of sea for a coast one. A place that fits becomes the lesson being built; one th
 the reason. The first is “Our town in 3D” (seven stops: orientation, map view, relief and contour lines,
 steep streets, water and green, land use on the satellite image, the town in its region), after the
 geography education standards' local-area topics.
+
+**The example lesson** (`src/examples.ts`, `src/ui/example.ts`): a finished lesson about one real place,
+to show what a lesson can be and how one is built. Unlike a ready-made lesson it doesn't adapt to the
+teacher's place; only the camera adapts to the screen. It plays at once, as the class sees it (from the
+start screen, or the landing page's `app/#ex=athens`), and the address becomes its lesson link; “Change
+this lesson” puts it in the builder. The first is **“Athens in 3D: who had a say?”** (“Athen in 3D: Wer
+bestimmte mit?”), history for ages 10–12, after Bavaria's Gymnasium 6 unit “Die griechische Antike”,
+Baden-Württemberg's 5/6 standard 3.1.3 and NRW's 5/6 Inhaltsfeld 2. Its seven stops share one 2 × 2 km
+square, so the camera flies from site to site: Athens from above (508/507 BC, Cleisthenes); the Agora on
+the satellite picture (the Council of 500); the Pnyx (6,000 citizens for some decisions; the class puts the
+pin on it); the Kerameikos (487 BC, the first ostracism); the Acropolis with contour lines and heights twice
+as tall (480 BC, the Persians: why was only one side guarded?); the theatre compared with the Pnyx; and
+today's parliament (300 members) for a written judgement: was Athens a democracy as we understand it today?
+The operators climb from naming (I) to judging (III); every stop has a board part and an expected answer
+that ends with the sources of its facts (Aristotle's Constitution of the Athenians, Herodotus, Plutarch,
+Aristophanes, the German Archaeological Institute's Kerameikos excavation, M. H. Hansen on the assembly,
+the Hellenic Parliament). Sites are placed after Wikipedia and the Pleiades gazetteer; the satellite picture
+is a fixed clear day (11 September 2026), so it needs no search. Texts in German and English; the other
+languages get the English ones.
 
 A stop on Public transport, Homes or Income shows its data only if the class loads the same data: the link
 never carries a file, and the builder says so when such a stop is added.
@@ -69,7 +89,7 @@ the place.
 
 Per day, counts only (`src/count.ts`): visits (`new`: a browser seen for the first time; `back`: the
 first visit of a day by one seen before; detail `landing`, `app` or `lesson`), lessons `made` (`link` or
-`file`), lessons `opened` from a link, and `ready`-made lessons used (by id). Each is a call to the
+`file`), lessons `opened` from a link, and `ready`-made lessons used (by id; the example as `athens`). Each is a call to the
 database function `count_teach(kind, detail)` on Supabase, which only accepts those words and adds 1 to
 that day's row in `teach_counts`; browsers can't read the table. The browser keeps one note, the day of
 its last visit (`tl:seen`), to tell new from returning. Nothing is counted on local addresses or in a
@@ -320,7 +340,7 @@ the picture shown, nothing else.
 
 `npm test` covers projection, terrain decoding/resampling, polygon clipping and ring assembly,
 OSM parsing (multipolygons, courtyards, building parts, clipping), the height rule, the sea fill,
-building-mesh winding and exaggeration, URL state, the pages, lessons (the link code, the file, damaged input), ready-made lessons (the place check, the stops made for a place), counting (new and returning visits, no counting on local addresses), routes (GPX and TCX parsing, distances, the stretch that fits
+building-mesh winding and exaggeration, URL state, the pages, lessons (the link code, the file, damaged input), ready-made lessons (the place check, the stops made for a place), the example lesson (texts that fit, every site well inside its square, one square for all stops, the levels and openings, the sources, the satellite picture's tile, the link's length), counting (new and returning visits, no counting on local addresses), routes (GPX and TCX parsing, distances, the stretch that fits
 the model, hiding the ends, the replay clock, the share-link code), steepness (grades over a window,
 classes, bridges, climbs, height totals, the profile), and traffic counts (the request, parsing, the last
 24 hours, adding up both directions of a road, the chart's scale), and timetables (ZIP reading, CSV with
@@ -352,7 +372,10 @@ buildings, another file and column, a file for elsewhere, files it can't use, a 
 never leaves the browser. The satellite image (a made-up archive, `e2e/fixtures/satellite.mjs`): nothing
 fetched until asked, the last confirmed image past cloudy ones, north up, earlier and later, a gap of over
 a year, the start of the archive, a month, the link, another size of square, removing it, an archive that
-doesn't answer, and a phone. It fails on any console error.
+doesn't answer, and a phone. The example lesson (Athens with its real terrain; the synthetic map has no
+buildings there): from the landing page and the start screen, its openings, operators and board parts, the
+camera flying to each site on the one model, the spotlights, the pin on the Pnyx, a message on the projector
+clear of the stop's text, the builder, and German. It fails on any console error.
 
 ## Licence
 

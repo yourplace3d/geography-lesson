@@ -469,6 +469,11 @@ export const en = {
           ? `${Math.round(value * 100)}% of the square is sea, and the lesson needs at least ${Math.round(min * 100)}%.`
           : `${Math.round(value * 100)}% of the square is sea, and the lesson allows at most ${Math.round((max ?? 0) * 100)}%.`,
   readyMade: (n: number) => `Your lesson is ready: ${n} stops for this place. Change any stop, then copy the link for the class.`,
+  // the example lesson (examples.ts): a finished lesson about a real place, played at once
+  exampleTitle: 'An example lesson',
+  exampleLede: 'A finished lesson about a real place, to see what a lesson can be. It plays as the class sees it; “Change this lesson” shows how it is built.',
+  exampleOpen: 'Play the example',
+  exampleStarted: 'An example lesson: Next (or Page Down) moves on, stop by stop. “Change this lesson” shows how it is built.',
 
   // 3D Teaching: the landing page
   landPageTitle: '3D Teaching · geography lessons on a 3D model of any place',
@@ -478,6 +483,7 @@ export const en = {
   landLede: 'Search a town, a valley or a coast and see it as a 3D model with its real terrain and every mapped building. Set up views, add a task to each, and show them to the class on the projector, stop by stop. Or share them as one link that opens on any phone, tablet or computer. No account.',
   landBuild: 'Build a lesson',
   landReadyLede: 'Pick one and search your own place: the lesson is made for it, after a check that the place fits the topic. You can change every stop.',
+  landExampleLede: 'See a finished lesson before you build your own: it plays as the class sees it, the camera flying from site to site. “Change this lesson” then shows how it is built.',
   landStepsTitle: 'How it works',
   landStep1: 'Pick a place.',
   landStep1Text: 'Any address, village or town in the world, as a square from 300 m to 4 km.',

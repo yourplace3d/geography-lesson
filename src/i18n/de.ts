@@ -461,6 +461,10 @@ export const de: Messages = {
           ? `${Math.round(value * 100)} % des Ausschnitts sind Meer, die Stunde braucht mindestens ${Math.round(min * 100)} %.`
           : `${Math.round(value * 100)} % des Ausschnitts sind Meer, die Stunde erlaubt höchstens ${Math.round((max ?? 0) * 100)} %.`,
   readyMade: (n) => `Deine Stunde ist fertig: ${n} Stationen für diesen Ort. Ändere, was du willst, und kopiere dann den Link für die Klasse.`,
+  exampleTitle: 'Eine Beispielstunde',
+  exampleLede: 'Eine fertige Stunde über einen echten Ort, um zu sehen, was eine Stunde sein kann. Sie läuft so, wie die Klasse sie sieht; „Diese Stunde ändern“ zeigt, wie sie gebaut ist.',
+  exampleOpen: 'Beispiel abspielen',
+  exampleStarted: 'Eine Beispielstunde: „Weiter“ (oder Bild ab) geht Schritt für Schritt voran. „Diese Stunde ändern“ zeigt, wie sie gebaut ist.',
 
   // 3D Teaching: die Startseite
   landPageTitle: '3D Teaching · Erdkundestunden am 3D-Modell jedes Ortes',
@@ -470,6 +474,7 @@ export const de: Messages = {
   landLede: 'Such eine Stadt, ein Tal oder eine Küste und sieh sie als 3D-Modell, mit echtem Gelände und jedem kartierten Gebäude. Stell Ansichten ein, gib jeder eine Aufgabe und zeig sie der Klasse am Beamer, Station für Station. Oder teile sie als einen Link, der sich auf jedem Handy, Tablet oder Computer öffnet. Ohne Konto.',
   landBuild: 'Stunde bauen',
   landReadyLede: 'Wähle eine aus und such deinen eigenen Ort: Die Stunde wird für ihn gemacht, nachdem geprüft ist, dass der Ort zum Thema passt. Jede Station kannst du ändern.',
+  landExampleLede: 'Sieh dir eine fertige Stunde an, bevor du deine eigene baust: Sie läuft so, wie die Klasse sie sieht, und die Kamera fliegt von Ort zu Ort. „Diese Stunde ändern“ zeigt dann, wie sie gebaut ist.',
   landStepsTitle: 'So geht’s',
   landStep1: 'Ort wählen.',
   landStep1Text: 'Jede Adresse, jedes Dorf, jede Stadt der Welt, als Ausschnitt von 300 m bis 4 km.',

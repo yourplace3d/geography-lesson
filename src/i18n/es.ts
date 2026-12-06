@@ -461,6 +461,10 @@ export const es: Messages = {
           ? `el ${Math.round(value * 100)} % del cuadro es mar, y la clase necesita al menos el ${Math.round(min * 100)} %.`
           : `el ${Math.round(value * 100)} % del cuadro es mar, y la clase permite como mucho el ${Math.round((max ?? 0) * 100)} %.`,
   readyMade: (n) => `Tu clase está lista: ${n} paradas para este lugar. Cambia lo que quieras y copia el enlace para el grupo.`,
+  exampleTitle: 'Una clase de ejemplo',
+  exampleLede: 'Una clase terminada sobre un lugar real, para ver lo que puede ser una clase. Se reproduce como la ve el grupo; “Cambiar esta clase” muestra cómo está hecha.',
+  exampleOpen: 'Ver el ejemplo',
+  exampleStarted: 'Una clase de ejemplo: “Siguiente” (o Av Pág) avanza paso a paso. “Cambiar esta clase” muestra cómo está hecha.',
 
   // 3D Teaching: la página de inicio
   landPageTitle: '3D Teaching · clases de geografía sobre un modelo 3D de cualquier lugar',
@@ -470,6 +474,7 @@ export const es: Messages = {
   landLede: 'Busca una ciudad, un valle o una costa y velo como modelo 3D, con su terreno real y cada edificio mapeado. Prepara vistas, agrega una tarea a cada una y muéstralas al grupo en el proyector, parada por parada. O compártelas como un solo enlace que se abre en cualquier celular, tableta o computadora. Sin cuenta.',
   landBuild: 'Armar una clase',
   landReadyLede: 'Elige una y busca tu propio lugar: la clase se arma para él, tras comprobar que el lugar encaja con el tema. Puedes cambiar cada parada.',
+  landExampleLede: 'Mira una clase terminada antes de armar la tuya: se reproduce como la ve el grupo, con la cámara volando de un sitio a otro. Luego, “Cambiar esta clase” muestra cómo está hecha.',
   landStepsTitle: 'Cómo funciona',
   landStep1: 'Elige un lugar.',
   landStep1Text: 'Cualquier dirección, pueblo o ciudad del mundo, en un cuadro de 300 m a 4 km.',

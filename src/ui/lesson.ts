@@ -102,6 +102,18 @@ export class LessonController {
     return true;
   }
 
+  /**
+   * Play a lesson made on this device (the example), as if its link had been opened: the link it
+   * shows is that lesson's. The lesson being built stays as it is until "Change this lesson".
+   */
+  async present(lesson: Lesson): Promise<boolean> {
+    // the same form a link or a file gives, so it compares equal to them
+    const clean = cleanLesson(lesson);
+    if (!clean) return false;
+    this.start(clean, await packLesson(clean), 0);
+    return true;
+  }
+
   /** Make this the lesson being built (a ready-made one), asking first if it would replace another. */
   replace(lesson: Lesson): boolean {
     if (this.play) {

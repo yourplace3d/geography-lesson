@@ -47,8 +47,8 @@
       }
     </script>
     <script>
-      // a lesson, view or ready-made lesson link that lands here belongs to the app
-      if (/(^|[#&])(ls|lat|tpl)=/.test(location.hash)) location.replace('app/' + location.hash);
+      // a lesson, view, ready-made or example lesson link that lands here belongs to the app
+      if (/(^|[#&])(ls|lat|tpl|ex)=/.test(location.hash)) location.replace('app/' + location.hash);
     </script>
     <link rel="stylesheet" href="/src/about.css" />
     <link rel="stylesheet" href="/src/landing.css" />
@@ -70,6 +70,12 @@
           <input type="file" id="land-file" accept=".json,application/json" hidden />
         </div>
         <p class="land-note" id="land-note" role="status" hidden></p>
+      </section>
+
+      <section aria-labelledby="example-title">
+        <h2 id="example-title" data-t="exampleTitle">An example lesson</h2>
+        <p data-t="landExampleLede">See a finished lesson before you build your own: it plays as the class sees it, the camera flying from site to site. “Change this lesson” then shows how it is built.</p>
+        <ul class="ready-cards" id="land-example"></ul>
       </section>
 
       <section aria-labelledby="ready-title">

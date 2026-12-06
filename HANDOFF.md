@@ -1,22 +1,23 @@
 # Handoff: 3D Teaching
 
-State on 6 December 2026, end of the fourth session. Written for the next session (or person) picking this up.
+State on 6 December 2026, end of the fifth session. Written for the next session (or person) picking this up.
 
 **This file is on the branch `3d-teaching`.** `main` (what is live) still has the previous handoff; read this one.
 
 ## Start here
 
 1. If the repository isn't in the session yet, attach `yourplace3d/geography-lesson` with push access, then `git fetch origin 3d-teaching && git checkout 3d-teaching`.
-2. `npm ci`, then `npm test` (249 pass) and, before any commit, `npm run e2e` (392 checks, about 7 minutes). Both are green on `3d-teaching`.
-3. Read "Rules from the owner" before anything else, then "Next: the Athens example" and "Open questions".
+2. `npm ci`, then `npm test` (258 pass) and, before any commit, `npm run e2e` (417 checks, about 8 minutes). Both are green on `3d-teaching`.
+3. Read "Rules from the owner" before anything else, then "The Athens example" and "Open questions".
 
 ## In short
 
 - **What:** 3D Teaching. A teacher builds a lesson from views of a 3D model of any place ("stops"), each with a task. It is shown on one projector in class, or shared as one link or a small file. No server, no accounts, no keys.
 - **Live** since 6 December at **https://yourplace3d.github.io/geography-lesson/** (GitHub Pages of this repository, built from `main`).
-- **Code:** `yourplace3d/geography-lesson` (public). `main` is what is live. `3d-teaching` is the work branch, ahead of `main` by step 2 of the plan, "Presentation" (built on 6 December, not live).
+- **Code:** `yourplace3d/geography-lesson` (public). `main` is what is live. `3d-teaching` is the work branch, ahead of `main` by step 2 of the plan, "Presentation", and by the Athens example lesson (both built on 6 December, not live).
 - **Publishing:** not now. The owner, 6 December: "Nothing to publish yet, and we are far from it."
-- **Next:** a good, well-documented example for building lessons. The owner suggested Athens; it was checked and fits (see "Next: the Athens example"). Building it waits for the owner's go.
+- **Done in the fifth session:** the Athens example lesson ("build a showcase with Athens"), on `3d-teaching`. See "The Athens example".
+- **Next:** the owner looks at it (pictures and two lesson links for the live site were sent: the live version plays its content on the real map, without the openings, spotlights and flights; all of it goes live only when `main` is published, with the owner's yes), then step 3 of the plan (printouts) or step 4 (topic list and pictures).
 
 ## Rules from the owner (keep them)
 
@@ -38,9 +39,10 @@ State on 6 December 2026, end of the fourth session. Written for the next sessio
 - **The owner's own website** forwards to the app through a small folder (handed over on 6 December; not in this repository): an `.htaccess` 301 to the address above with the same path (the browser keeps the part after "#", so lesson links work), with forwarding pages as a fallback. Nothing has to be uploaded there for new versions.
 - **Tests:** `npm test` (249 pass) and `npm run e2e` (392 checks pass, about 7 minutes; screenshots in `e2e/out`). Keep both green. The browser checks answer the map services from fixtures (a synthetic town near Stuttgart); terrain tiles are real and download into `e2e/out/tiles/` on the first run. The presentation checks (`e2e/presentation-checks.mjs`) measure the spotlight on screenshots: less colour and contrast outside the circle, the same inside.
 - **One suite while working:** make a copy of `e2e/smoke.mjs` outside the repository whose `try { … }` block only calls that suite (for example `await presentationChecks({ browser, site, base, routeAll, expect, watchConsole, waitStage, settle, shot })`), with its imports and `here` pointing back into `e2e/`. Run the full `npm run e2e` before each commit.
-- **What sessions can reach** (checked 6 December): GitHub, the npm registry, the five curricula sites above, AWS (terrain tiles on `s3.amazonaws.com`, the satellite archive on `sentinel-cogs.s3.us-west-2.amazonaws.com`) and the web search tool. Not reachable: the map tiles (OpenFreeMap), the geocoder (Photon), Wikidata, Wikimedia Commons, `lehrplannavigator.nrw.de`, and `schulentwicklung.nrw.de` without `www.`. So a session can't see a real place's buildings in the app: ask the owner to open a link on the live site instead.
+- **What sessions can reach** (checked 6 December): GitHub, the npm registry, PyPI, the five curricula sites above, AWS (terrain tiles on `s3.amazonaws.com`, the satellite archive on `sentinel-cogs.s3.us-west-2.amazonaws.com`, Overture Maps' open data on `overturemaps-us-west-2.s3.us-west-2.amazonaws.com`) and the web search tool. Not reachable: the map tiles (OpenFreeMap), the geocoder (Photon), Wikidata, Wikimedia Commons, `lehrplannavigator.nrw.de`, and `schulentwicklung.nrw.de` without `www.`. So a session can't see a real place's buildings in the app: ask the owner to open a link on the live site instead.
+- **Seeing a real place in a session:** (1) the "Inspect a place" workflow (`.github/workflows/inspect.yml`, run by hand with the part of a share link after "#", several separated by spaces) renders each view from live map data on GitHub Actions and copies the pictures to a branch `inspect`; run it again with "delete" afterwards. (2) Locally, for pictures of a lesson playing: buildings from Overture Maps (`release/<date>/theme=buildings/type=building/`, 512 GeoParquet files; read each footer with HTTP range requests, keep the row groups whose `bbox` statistics touch the place, read only those; `pyarrow` from PyPI), cut into vector tiles with `geojson-vt` and `vt-pbf` (dev dependencies) as a `building` layer, and a Playwright script that answers the map tiles with them and passes terrain and satellite requests through. Node's `fetch` uses the session's proxy with `NODE_USE_ENV_PROXY=1`. Say that the buildings are Overture's when showing such pictures.
 - **Shell tip:** a safety check in the sessions refuses some long commands with inline scripts. Write an edit script to a file and run it (`python3 -I script.py`) instead.
-- **Counter:** `src/count.ts` calls `count_teach(kind, detail)` on the Supabase project (`teach_counts` table, RLS on, no browser access to the table). Kinds: `new`/`back` (landing, app, lesson), `made` (link, file), `opened`, `ready` (template id). Not counted on local addresses or under automation. Read the numbers with `select * from teach_counts order by day desc;` in the Supabase SQL editor.
+- **Counter:** `src/count.ts` calls `count_teach(kind, detail)` on the Supabase project (`teach_counts` table, RLS on, no browser access to the table). Kinds: `new`/`back` (landing, app, lesson), `made` (link, file), `opened`, `ready` (template id, or `athens` for the example lesson). Not counted on local addresses or under automation. Read the numbers with `select * from teach_counts order by day desc;` in the Supabase SQL editor.
 - **Origin:** a fresh copy of the data app with the satellite image (`yourplace3d/3d-city`, branch `claude/satellite-image`, commit `341ff1e`). Internal names stay from there (`window.__yourPlace`, storage keys `yp:lang`, `gl:lesson`); `tools/` (video and preview renderers) still say the old name and are not used.
 
 ## Decisions (owner)
@@ -66,6 +68,7 @@ State on 6 December 2026, end of the fourth session. Written for the next sessio
 19. **Not publishing for now (6 December):** step 2 stays on `3d-teaching`.
 20. **The data app's example data sets are not this project's concern (6 December).** Forget Freiburg and the like.
 21. **An example for building lessons (6 December):** a place that is well documented and works for building lessons; the owner suggested Athens.
+22. **Build it (6 December, "build a showcase with Athens"):** done as the handoff proposed: "An example lesson" on the landing page and the app's start screen, before the ready-made lessons; history first; German and English.
 
 ## Live (on `main`)
 
@@ -90,22 +93,24 @@ State on 6 December 2026, end of the fourth session. Written for the next sessio
 - Not done in step 2 (later, as planned): a time strip for history stops, the whole lesson as a clip.
 - The owner has seen screenshots; whether to keep the new projector layout is an open question.
 
-## Next: the Athens example (proposed 6 December, waiting for the owner's go)
+## The Athens example (built 6 December, fifth session; on `3d-teaching`, not live)
 
-What the owner asked for: "a good example which is well documented and usable for the lesson building. Something like Athens maybe." Checked on 6 December:
-
-- **Curricula (history, grades 5/6):**
-  - Bavaria, Gymnasium 6, Lernbereich 3 "Die griechische Antike" (about 10 lessons; read on lehrplanplus.bayern.de): pupils study sources "wie Vasen, Statuen oder Bauwerke", explain how Athenian democracy developed with the Persian Wars, and *judge* Athenian democracy against modern ideas of democracy; contents include "Kultur der griechischen Antike: … Theater", "Entwicklung der attischen Polis ab Solon", "Blütezeit Athens unter Perikles: Prinzip der Demokratie"; basic terms "5. Jh. v. Chr. Blütezeit Athens, Polis, Aristokratie, Demokratie, Verfassung".
-  - Baden-Württemberg, Bildungsplan 2016, Gymnasium 5/6, 3.1.3 "Griechisch-römische Antike – Zusammenleben in der Polis und im Imperium": life in the polis (nobles, free, slaves, oikos; gods, Olympic Games, theatre, **Agora**) and participation in Athenian democracy, explained and evaluated (from search summaries: the plan's page loads its standards by script, so a session can't read them directly).
-  - NRW, Kernlehrplan Gymnasium Sek I (3407, 2019), Inhaltsfeld 2 "Antike Lebenswelten: Griechische Poleis und Imperium Romanum", grades 5/6 (from schools' plans based on it; the official PDF is on lehrplannavigator.nrw.de, not reachable from a session).
-  - Geography: Bavaria Gymnasium 7, Lernbereich 5 "Metropolen und Verdichtungsräume in Europa" (life in metropolises: traffic, housing).
-- **The model:** one 2 × 2 km square around `lat=37.97400&lon=23.72250` holds the Acropolis, Areopagus, Agora, Pnyx (where the assembly met), Philopappos hill, Kerameikos, the Theatre of Dionysus and the Olympieion; Lycabettus needs about 4 km. The Acropolis rock is about 150–156 m above sea level and rises about 70 m above its surroundings. Athens is often cloud-free, so satellite pictures are clear.
-- **Presentation:** years for openings (508/507 BC Cleisthenes' reforms, 487 BC the first ostracism, 480 BC the Persians on the Acropolis, 447 BC the Parthenon begun), a spotlight on each site, short flights between sites less than 1 km apart.
-- **Open sources (decision 14):** Wikipedia and Wikidata for facts and dates; Wikimedia Commons photos and old paintings (free licences only, credits needed); The Met's Open Access images (public domain, e.g. Panathenaic prize amphorae; check each object's "Open Access" mark). The Agora excavations' own image archive (American School of Classical Studies at Athens) needs permission: links only.
-- **A possible history lesson** (to confirm with the owner): overview of the polis → Acropolis → Agora → Pnyx → Kerameikos (ostracism) → Theatre → a judgement in the exercise book: "Was Athens a democracy as we understand it today?" (level III, as Bavaria's curriculum asks). Every fact with its source; picture stops come with step 4.
-- **To settle before building:** how an example with a fixed place reaches the teacher (a "Try an example lesson" on the start screen and landing page, next to the ready-made lessons that adapt to the teacher's place?); German and English texts, as with "Our town in 3D".
-- **Not checked yet:** how Athens's buildings look in the model (sessions can't reach the map tiles). The owner can open the live app: `https://yourplace3d.github.io/geography-lesson/app/#lat=37.97400&lon=23.72250&km=2&ex=1.5`.
-- A second example later: Rome (the same school year; the same Inhaltsfeld in NRW).
+- **What:** "Athens in 3D: who had a say?" / "Athen in 3D: Wer bestimmte mit?" (`src/examples.ts`, `src/ui/example.ts`), history, ages 10–12. A finished lesson about a fixed place; only the camera adapts to the screen. "An example lesson" on the landing page (card → `app/#ex=athens`) and on the app's start screen, before the ready-made lessons. It plays at once (`LessonController.present`), the address becomes its lesson link (`#ls=…`), and "Change this lesson" puts it in the builder. A toast says so (on the projector, toasts now show at the top). Counted as `ready` / `athens` (the database function already takes any short lowercase id there).
+- **Stops**, all in one 2 × 2 km square centred at 37.97300, 23.72750, so the camera flies between them (every site at least 170 m inside the edges; the Kerameikos is 220 m from the west edge, the parliament 170 m from the east edge, so their views look inwards):
+  1. Athens from above: 508/507 BC (Cleisthenes); nennen (I); north up, the pin on the Acropolis.
+  2. The Agora: 500 (the Council); beschreiben (I); spotlight 250 m; the satellite picture.
+  3. The Pnyx: 6,000 (some decisions needed that many); begründen (II); checked: the pin within 200 m of the Pnyx (the stop starts with the pin in the middle of the square); the satellite picture (green hills against the grey city).
+  4. The Kerameikos: 487 BC (the first ostracism); erläutern (II); spotlight; seen from the west.
+  5. The Acropolis: 480 BC (the Persians); erklären (II): why did the Athenians guard only one side? Contour lines, heights ×2, spotlight.
+  6. The theatre: no opening; vergleichen (III) with the Pnyx, both in view; spotlight on the theatre.
+  7. Then and now: 300 (members of the Hellenic Parliament); beurteilen (III): was Athens a democracy as we understand it today? Spotlight on the parliament at Syntagma (the pin on it colours the building).
+- **Sources**, at the end of each expected answer (checked 6 December): Aristotle, Constitution of the Athenians 20–22, 26.4, 43; Herodotus 8.53; Plutarch, Aristides 7; Aristophanes, Knights (424 BC); the German Archaeological Institute's Kerameikos excavation (about 9,000 ostraka, per Giessen University); M. H. Hansen, "How Many Athenians Attended the Ecclesia?", GRBS 17 (1976) for the 6,000 and the Pnyx; the Parthenon's building accounts (from 447 BC); hellenicparliament.gr (300). Site positions: Wikipedia and the Pleiades gazetteer (to about 20 m). Left out on purpose: population numbers (estimates differ too much).
+- **Satellite picture:** fixed, `S2B_34SGH_20260911_0` (11 September 2026, 0.006 % cloud; the square lies in tile 34SGH), so no search; 2.6 MB, loaded once for stops 2 and 3.
+- **Checked:** terrain from the AWS tiles: the Acropolis 148 m in the model (about 156 m in reality; the tiles smooth its top), gentlest to the west as in reality (5 m per 25 m against 8–11 m on the other sides), the Pnyx 104 m, the Agora 62 m. Buildings: sessions can't reach OpenFreeMap, so the pictures sent to the owner used **Overture Maps' building footprints** (open data on AWS, which take in OpenStreetMap's) as a `building` layer: 6,779 buildings in the square. The cameras were chosen on those pictures. The real app (OpenStreetMap via OpenFreeMap) may differ in detail.
+- **On the real map today:** a lesson link to the live site plays the example's content with the real buildings, because the live version reads the first seven fields of a stop and skips the newer ones (no openings, spotlights or flights there). The owner got such links (German and English) on 6 December, made with `buildExample` and `packLesson` for a 1280 × 800 screen; nothing was published for it.
+- **Also in this step:** while a lesson plays, a square with few buildings no longer offers to move to the nearest village (a stop in open country).
+- **Curricula** (read on 6 December, the pages saved by the fourth session): Bavaria, Gymnasium 6, Lernbereich 3 "Die griechische Antike" (pupils "erklären den Zusammenhang zwischen der Entwicklung der attischen Demokratie und den Perserkriegen" and "beurteilen in altersgerechter Weise die Demokratie in der attischen Polis vor dem Hintergrund moderner demokratischer Vorstellungen"; contents include theatre, the Attic polis from Solon, the Persian Wars, Pericles); Baden-Württemberg, Bildungsplan 2016, Gymnasium 5/6, 3.1.3 "Griechisch-römische Antike – Zusammenleben in der Polis und im Imperium"; NRW, Kernlehrplan Gymnasium Sek I, Inhaltsfeld 2 "Antike Lebenswelten" (from schools' plans).
+- **Not done:** picture stops (step 4: vases, ostraka, the Parthenon, with credits), Rome as a second example (same unit in NRW), a printout, Spanish and Portuguese texts.
 
 ## Plan: the lesson generator (decided 5 December, updated 6 December)
 
@@ -119,7 +124,7 @@ What the owner asked for: "a good example which is well documented and usable fo
 6. **First history lesson "Burgen" and a second geography lesson,** each checked against the three states' curricula read in full. Example climb for a castle: I describe its location on the model; II explain why here; II analyse a charter or seal; III judge whether the location gave protection or power. In history, comparing is already level III.
 7. **Clips** (camera flights, Commons videos), then **physics and maths** (slope and gradient, a ball on the slope).
 
-The Athens example (decision 21) comes first if the owner says go; it can also serve as the first history lesson instead of "Burgen".
+The Athens example (decisions 21–22) is built; picture stops for it come with step 4. A second example could be Rome (the same school year).
 
 ### Topic list (by hand, for step 4)
 
@@ -149,7 +154,7 @@ Each topic: Wikidata ID (castle `Q23413`, monastery, town wall, palace, mine…)
 - Pictures make links longer: IDs only, and the lesson file as the fallback.
 - CC BY-SA: show pictures unchanged (no crops baked into new files).
 - School laptops and weak Wi-Fi: topic packs and the service worker keep a lesson usable.
-- The projector bar grows with long tasks (500 characters fill about half of a 768 px screen): keep projector tasks short, or split them over two stops.
+- The projector bar grows with long tasks (500 characters fill about half of a 768 px screen): keep projector tasks short, or split them over two stops. In the Athens example the Pnyx stop (opening line, operator, task and the check) takes the lower half of a 1280 × 800 screen; its tasks are at most 230 characters (a test keeps them so).
 - The link preview image (`public/og.jpg`) still shows the data app (Freiburg rents); `public/screenshot.jpg` is old and unused. Make a new preview image.
 - Inherited from the data app and left alone (decision 20): the Freiburg timetable example behind "Try the timetable" runs out on 12 December 2026; the app's start screen still lists Traffic, Homes, Income etc. as "What the model can show" (maybe trim to what suits lessons).
 - Lesson templates are only in German and English; Spanish and Portuguese visitors get the English texts.
@@ -157,7 +162,7 @@ Each topic: Wikidata ID (castle `Q23413`, monastery, town wall, palace, mine…)
 
 ## Open questions for the owner
 
-1. Athens as the example: build it, history first? And how should teachers find it (a "Try an example lesson" next to the ready-made lessons)?
+1. The Athens example is built: does it work for you (pictures sent), and should anything change (the stops, the parliament as the last stop, the satellite picture on two stops)? It goes live only with the next publish of `main`.
 2. Keep the new projector layout (text bar along the bottom), or go back to the card beside the model?
 3. Should the app's name change? The owner gave the forwarding folder on their website a new name; the app is still called "3D Teaching".
 4. Is the Europeana key registered and saved as `EUROPEANA_KEY`?
@@ -169,4 +174,5 @@ Each topic: Wikidata ID (castle `Q23413`, monastery, town wall, palace, mine…)
 - KMK exam requirements (EPA) for geography, 1989 as amended 10.02.2005: read in full (operators, section 2.2).
 - KMK exam requirements (EPA) for history, same version: the operator list as extracted by TU Dresden (2022), read in full.
 - LehrplanPLUS Bavaria, Gymnasium: Geschichte 6 (Lernbereich 3 read in full), Geographie 5 and 7 (tables of contents; Geographie 7 Lernbereich 5 read in full).
+- For the Athens example (6 December, fifth session; search summaries and the sources' own pages): Wikipedia (Parthenon, Ancient Agora, Pnyx, Theatre of Dionysus, Hellenic Parliament, Pericles); Pleiades (Kerameikos, Areopagus, Philopappos, Olympieion); Aristotle's Constitution of the Athenians 22 (ellopos.net); Herodotus 8.53; Hansen in GRBS on the assembly; Giessen University on the Kerameikos ostraka; the Latsis Foundation's Kerameikos guide; Bavaria's LehrplanPLUS Geschichte 6 Lernbereich 3 and Baden-Württemberg's 3.1.3 (pages saved by the fourth session).
 - Search summaries only: Baden-Württemberg Bildungsplan 2016, Geschichte Gymnasium 5/6, 3.1.3; NRW Kernlehrplan Geschichte Gymnasium Sek I (via schools' plans); DGfG geography standards (2020); Baden-Württemberg geography classes 5–6; Hamburg Gymnasium lower secondary; England key stage 3; no KMK history standards (Körber 2012; NRW core curriculum); KMK science standards (IQB 2024); the API documentation of museum-digital, the Deutsche Digitale Bibliothek and Europeana; The Met's Open Access policy and its Panathenaic amphorae; the image permissions of the American School of Classical Studies at Athens; Britannica on the Acropolis (height).

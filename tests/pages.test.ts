@@ -15,6 +15,7 @@ describe('the app page', () => {
     expect(app).toContain('<title>3D Teaching');
     expect(app).toContain('id="lesson-control"');
     expect(app).toContain('id="ready-list"');
+    expect(app).toContain('id="example-list"');
     expect(app).toContain('id="welcome-open"');
     expect(app).toMatch(/data-layer-group[\s\S]*route-control/);
     expect(app).toContain('id="route-file"');
@@ -43,12 +44,13 @@ describe('the landing page and the about page', () => {
     }
     expect(landing).toContain('href="%SITE_URL%"');
     expect(landing).toContain('id="land-ready"');
+    expect(landing).toContain('id="land-example"');
     expect(landing).toContain('href="./app/"');
     expect(duplicateIds(landing)).toEqual([]);
   });
 
-  it('pass lesson and view links that land on the landing page on to the app', () => {
-    expect(landing).toMatch(/\(ls\|lat\|tpl\)=/);
+  it('pass lesson, view, ready-made and example links that land on the landing page on to the app', () => {
+    expect(landing).toMatch(/\(ls\|lat\|tpl\|ex\)=/);
     expect(landing).toContain("location.replace('app/' + location.hash)");
   });
 

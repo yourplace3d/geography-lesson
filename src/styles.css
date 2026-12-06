@@ -2683,6 +2683,12 @@ a.fab {
   background: color-mix(in srgb, var(--surface-solid) 94%, transparent);
 }
 
+/* the stop's text runs along the bottom: a message shows at the top, clear of it */
+.app[data-projector='on'] .toast {
+  top: calc(var(--safe-top) + 48px);
+  bottom: auto;
+}
+
 .app[data-projector='on'] .lesson-main {
   flex: 1;
   min-width: 0;

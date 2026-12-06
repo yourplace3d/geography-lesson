@@ -7,8 +7,8 @@ State on 6 December 2026, end of the fourth session. Written for the next sessio
 - **What:** 3D Teaching. A teacher builds a lesson from views of a 3D model of any place ("stops"), each with a task. It is shown on one projector in class, or shared as one link or a small file. No server, no accounts, no keys.
 - **Live** since 6 December at **https://yourplace3d.github.io/geography-lesson/** (GitHub Pages of this repository).
 - **Code:** `yourplace3d/geography-lesson` (public). `main` is what is live; `3d-teaching` is the work branch, ahead of `main` by step 2 of the plan, "Presentation" (built on 6 December, **not live**).
-- **Next:** the owner's yes to publish "Presentation" (screenshots `e2e/out/45-*` to `54-*` after `npm run e2e`); then step 3, printouts (see "Plan").
-- **Deadline:** the timetable example ("Try the timetable") is Freiburg's, which **runs out on 12 December 2026**. The data app has a replacement (central Berlin, 14 Dec 2026 to 24 Mar 2027) on `yourplace3d/3d-city`, branch `claude/satellite-image`, commit `3981bec`; bringing it over was offered, not yet asked for.
+- **Next:** a good, well-documented example place for building lessons. The owner suggested Athens (6 December); the findings are in "Example: Athens" below, and building it waits for the owner's go.
+- **Publishing:** nothing new goes live for now ("nothing to publish yet, and we are far from it", owner, 6 December).
 - **Open questions for the owner:** see the last section.
 
 ## Rules from the owner (keep them)
@@ -54,6 +54,9 @@ State on 6 December 2026, end of the fourth session. Written for the next sessio
 16. **Europeana:** the owner registers a free key and stores it as the GitHub Actions secret `EUROPEANA_KEY`, used only by the workflow that builds topic packs. Not confirmed yet.
 17. **Expected answers in links (6 December, "set a default for now"):** the link and the file carry them by default (the teacher's own lesson on the classroom computer needs them); the tick "Leave out the expected answers (to hand to pupils)", off at first, removes them from both. Revisit when the owner knows how pupils will get linked content.
 18. **Presentation (6 December):** go ahead with step 2, including the try of a layout that keeps most of the screen for the model.
+19. **Not publishing for now (6 December):** step 2 stays on `3d-teaching`; "we are far from" publishing.
+20. **The data app's example data sets (Freiburg timetable and the like) are not this project's concern (6 December).** Don't offer to bring them over.
+21. **An example for lesson building (6 December):** a place that is well documented and works for building lessons; the owner suggested Athens.
 
 ## What is built and live
 
@@ -75,6 +78,18 @@ State on 6 December 2026, end of the fourth session. Written for the next sessio
 - **Projector layout:** the model takes the screen; the stop's text in a large bar along the bottom (title and "Stop 2 of 7" on one line, the task at 22–36 px), a small dock of buttons at its end (Next gets the focus, so a clicker's Enter moves on); the board picture at the top right only when needed (a tab at each new stop, open when a part is added); the map credits at the top left. The model centres in the part above the bar (a fixed 20 % of the height, so it doesn't jump with the text: `Viewer.setInsets`). Checked at 1024 × 768, 1280 × 800, 1440 × 900, in dark mode and with reduced motion.
 - **Format:** the new fields come last in a stop's array (`[title, task, view, check, op, board, expect, figure, headline, focus]`), so older versions of the app skip them; the file stays `version: 2`.
 - Not done in step 2 (later, as planned): a time strip for history stops, the whole lesson as a clip.
+
+## Example: Athens (proposed 6 December, waiting for the owner's go)
+
+Why it fits, as checked on 6 December:
+
+- **Curricula (history, lower secondary):** Bavaria, Gymnasium 6, Lernbereich 3 "Die griechische Antike" (about 10 lessons): pupils study buildings as sources, explain how Athenian democracy developed with the Persian Wars, and *judge* Athenian democracy against modern ideas of democracy; contents "Blütezeit Athens unter Perikles: Prinzip der Demokratie", "Kultur: … Theater" (read on lehrplanplus.bayern.de). Baden-Württemberg, Bildungsplan 2016, Gymnasium 5/6, 3.1.3 "Griechisch-römische Antike – Zusammenleben in der Polis und im Imperium": life in the polis (nobles, free, slaves, oikos; gods, Olympic Games, theatre, **Agora**) and participation in Athenian democracy (explain and evaluate) (from search summaries of the plan's page; the page loads its standards by script). NRW, Kernlehrplan Gymnasium Sek I (3407, 2019), Inhaltsfeld 2 "Antike Lebenswelten: Griechische Poleis und Imperium Romanum", grades 5/6 (from schools' plans based on it; official PDF on lehrplannavigator.nrw.de, not reachable from a session). Geography: Bavaria Gymnasium 7, Lernbereich 5 "Metropolen und Verdichtungsräume in Europa".
+- **The model:** one 2 × 2 km square around `lat=37.97400&lon=23.72250` holds the Acropolis, Areopagus, Agora, Pnyx (the assembly), Philopappos hill, Kerameikos, the Theatre of Dionysus and the Olympieion; Lycabettus needs about 4 km. The Acropolis rock is about 150–156 m above sea level and rises about 70 m above its surroundings. Athens is often cloud-free (clear satellite pictures).
+- **Presentation:** years for openings (508/507 BC Cleisthenes, 480 BC the Persians on the Acropolis, 447 BC Parthenon begun, 487 BC first ostracism), a spotlight per site, short flights between sites less than 1 km apart.
+- **Open sources (licences per decision 14):** Wikipedia/Wikidata for facts and dates; Wikimedia Commons photos and old paintings (free licences only, credits needed); The Met's Open Access images (public domain, e.g. Panathenaic prize amphorae; check each object's "Open Access" mark). The Agora excavations' own image archive (American School of Classical Studies) needs permission: links only.
+- **Possible history lesson** (to confirm with the owner): overview of the polis → Acropolis → Agora → Pnyx → Kerameikos (ostracism) → Theatre → a judgement in the exercise book: "Was Athens a democracy as we understand it today?" (level III, as Bavaria's curriculum asks). Picture stops (step 4) can come later.
+- **Not checked from a session:** the buildings of Athens (the map tiles, Wikidata and Commons are blocked here; AWS terrain and the satellite archive are reachable). The owner can look at the live app: `https://yourplace3d.github.io/geography-lesson/app/#lat=37.97400&lon=23.72250&km=2&ex=1.5`.
+- A second example later: Rome (same school year, NRW's same Inhaltsfeld).
 
 ## Plan: the lesson generator (decided 5 December, updated 6 December)
 
@@ -121,7 +136,7 @@ Each topic: Wikidata ID (castle `Q23413`, monastery, town wall, palace, mine…)
 - CC BY-SA: show pictures unchanged (no crops baked into new files).
 - School laptops and weak Wi-Fi: topic packs and the service worker keep a lesson usable.
 - The link preview image (`public/og.jpg`) still shows the data app (Freiburg rents); `public/screenshot.jpg` is old and unused. Make a new preview image.
-- **The hosted Freiburg timetable example runs out on 12 December 2026.** A replacement exists in the data app (see "In short").
+- The hosted Freiburg timetable example (inherited from the data app) runs out on 12 December 2026; by decision 20 it is left alone.
 - The projector bar grows with long tasks (500 characters fill about half of a 768 px screen): keep projector tasks short, or split them over two stops.
 - Lesson templates are only in German and English; Spanish and Portuguese visitors get the English texts.
 - The app's start screen still lists Traffic, Homes, Income etc. as "What the model can show"; maybe trim to what suits lessons.
@@ -129,12 +144,11 @@ Each topic: Wikidata ID (castle `Q23413`, monastery, town wall, palace, mine…)
 
 ## Open questions for the owner
 
-1. Publish step 2, "Presentation" (merge `3d-teaching` into `main` and start the deploy)? And keep the new projector layout, or go back to the card beside the model?
+1. Athens as the example: build it, history first (see "Example: Athens")? And keep the new projector layout, or go back to the card beside the model?
 2. Should the app's name change? The owner gave the forwarding folder on their website a new name; the app is still called "3D Teaching".
 3. Is the Europeana key registered and saved as `EUROPEANA_KEY`?
 4. How will pupils get linked content? Then revisit the default for expected answers in links.
 5. Older saved versions in this repository still contain the previous address on the owner's website. Removing it would mean rewriting the repository's history; offered, not asked for.
-6. Bring over the data app's Berlin timetable example before Freiburg's runs out on 12 December?
 
 ## Sources read
 

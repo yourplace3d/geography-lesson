@@ -55,7 +55,7 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Known gaps
 
-- **Going live (6 December):** `3d-teaching` is merged into `main` (fast-forward), and GitHub's test run on `main` passed. GitHub Pages has to be switched on once by the owner (Settings → Pages → Build and deployment → Source: "GitHub Actions"); sessions cannot reach that part of the GitHub API. Then the deploy is started by hand: Actions → "Deploy to GitHub Pages" → "Run workflow" on `main`.
+- **Live since 6 December** at https://yourplace3d.github.io/geography-lesson/ (GitHub Pages of this repository; the owner switched Pages on, source "GitHub Actions"; first publish run succeeded, deployment state "success"). **Next version:** push to `main` (that only tests and builds), then start the deploy by hand: Actions → "Deploy to GitHub Pages" → "Run workflow" on `main`, or from a session `gh api -X POST repos/yourplace3d/geography-lesson/actions/workflows/pages.yml/dispatches -f ref=main` (works), and check `repos/yourplace3d/geography-lesson/deployments?environment=github-pages` and its statuses (the Pages settings API path is closed to sessions, and the session network does not reach github.io). Publish only with the owner's yes.
 - The link preview image (`public/og.jpg`) and the about page's old screenshot (`public/screenshot.jpg`, no longer shown) still show the data app (Freiburg rents). Make a new preview image.
 - The hosted Freiburg timetable example runs out on 12 December 2026.
 - Lesson templates are only in German and English; Spanish and Portuguese visitors get the English texts.
@@ -63,7 +63,7 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Next steps
 
-1. Publishing: see "Going live" above. The ZIP of `dist/` for the owner's website is no longer needed (it was only for linking).
+1. Publishing: see "Live since 6 December" above. On the owner's own website, the old folder with the app was replaced by a small forwarding ZIP (handed over 6 December, not in this repository): an `.htaccess` 301 to this address with the same path (the browser keeps the part after "#", so lesson links work), forwarding pages as a fallback, and a `sw.js` that removes the old offline copy from browsers.
 2. **The lesson generator:** see "Plan: the lesson generator" above; it comes before more ready-made lessons. More ready-made lessons: the Alps (needs relief, e.g. at least 600 m), the North Sea coast and coastal protection (needs sea), low mountain ranges (relief 200 m or more). Read the chosen curriculum in full first.
 3. A new link preview image for 3D Teaching.
 4. **Geography tools worth adding** (earlier brainstorm; re-test first): then-and-now satellite pairs, sun and shade by time of day, a water level slider (labelled as not a flood forecast), greenness from the satellite's red and near-infrared files.

@@ -21,6 +21,7 @@ A new app, now named **3D Teaching**: a teacher collects views of a 3D model as 
 - Never push to `main` or `v2` of `yourplace3d/3d-city`, and never publish to `yourplace3d/3dcitydata`: those are live apps owned by another session.
 - The owner's own teaching tools and material stay on their computer. Do not ask for lesson content, topics, classes, school or names, and do not try to reconstruct them. This app is built from mechanics only.
 - Public contact: yourplace3d@gmail.com. Organisation: `yourplace3d`.
+- **Network:** do not add hosts to the owner's Default cloud environment (6 December: the owner had them all removed again). If a session needs a blocked site, ask the owner first and suggest an environment for this project instead.
 
 ## Decisions made so far
 
@@ -48,8 +49,8 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Tests
 
-- `npm test`: 235 pass.
-- `npm run e2e`: 358 checks pass (newest: `e2e/class-checks.mjs`).
+- `npm test`: 236 pass.
+- `npm run e2e`: 366 checks pass (newest: `e2e/class-checks.mjs`).
 - Keep both green. From a cloud session the real map services cannot be reached, so the app with real buildings can only be seen through the fixtures.
 
 ## Known gaps
@@ -118,11 +119,17 @@ Reviewed once before writing it down; the review's changes are already worked in
    - Editor: subject picker; operator picker with the subject's list by level (and "all three"), an operator the list lacks stays and says so; board part; expected answer; the lesson's levels below the stops, with a note when no task judges (level III or all three).
    - Landing page, about page ("In class") and README describe teaching with the projector.
    - **Not done in step 1:** stop kinds (moved to step 3); operator sets by age (comes with the generator); a private view of the expected answers for the teacher (the printed teacher's sheet in step 2 covers it).
-2. Print choices at the start: worksheet, board picture, teacher's sheet.
-3. Topic list + Wikidata/Commons layer: castles first, with the place check and credits. With it, the stop kinds of the lesson format (image first), now that a stop can show more than a view.
-4. Topic-pack workflow with museum-digital, DDB and Europeana.
-5. First history lesson "Burgen" and a second geography lesson, each checked against the three states' curricula read in full.
-6. Clips (camera flights, Commons videos), then physics and maths.
+2. **Presentation, proposed to the owner (6 December), waiting for a yes.** From the way a video presented the chart of a site on religious history (presentation only, none of its data) and from Visualize 3.2's rules (`references/studio-director.md` in its repository: "Dim & Illuminate", "Progressive Reveal", "≥85% unobstructed canvas", "≤ 2 callouts per step", "floating subtitle bar", "bottom pill dock"):
+   - fly the camera between stops of the same place instead of jumping (overview → detail);
+   - fade the model outside a stop's focus (e.g. around the pin);
+   - an optional headline per stop: a big number or year and one sentence, then the task on the next press (the board part reveal above is the first build of this kind);
+   - later: a time strip for history stops with a year (for *einordnen*), and the whole lesson as a short clip.
+   - Open question for the design: the projector card takes about 44% of the screen width; Visualize keeps ≥ 85% of the screen for the picture, with the text in a subtitle bar and the buttons in a small dock.
+3. Print choices at the start: worksheet, board picture, teacher's sheet.
+4. Topic list + Wikidata/Commons layer: castles first, with the place check and credits. With it, the stop kinds of the lesson format (image first), now that a stop can show more than a view.
+5. Topic-pack workflow with museum-digital, DDB and Europeana.
+6. First history lesson "Burgen" and a second geography lesson, each checked against the three states' curricula read in full.
+7. Clips (camera flights, Commons videos), then physics and maths.
 
 ### Risks found in the review
 
@@ -131,8 +138,9 @@ Reviewed once before writing it down; the review's changes are already worked in
 - Pictures make links longer: IDs only, and fall back to the lesson file.
 - CC BY-SA: only show pictures unchanged (no crops baked into new files) to keep it simple.
 - School laptops and weak Wi-Fi: topic packs and the service worker keep a lesson usable.
-- Expected answers travel in the lesson link (and file): whoever has the link can show them. Asked the owner (5 December) whether to add a link for the class without them.
-- Reading the states' curricula needs their sites in the session's network: `www.kmk.org` and `tu-dresden.de` are allowed (5 December); `www.lehrplanplus.bayern.de`, `www.bildungsplaene-bw.de` and `www.schulentwicklung.nrw.de` are not yet.
+- Expected answers travel in the lesson link (and file). **Decided (owner, 6 December: "set a default for now"):** by default the link and the file carry them (the teacher's own lesson on the classroom computer needs them); a tick under the actions, off at first, "Leave out the expected answers (to hand to pupils)", removes them from both (`withoutExpected`). Revisit when the owner knows how pupils will get linked content.
+- Reading the states' curricula needs their sites in the session's network (`www.lehrplanplus.bayern.de`, `www.bildungsplaene-bw.de`, `www.schulentwicklung.nrw.de`). The KMK and TU Dresden lists are read and in `src/operators.ts`; those two sites were removed from the network again. Not on the Default environment (see the rules): ask the owner.
+- **Found after step 1 (6 December) and fixed:** a stop's board part came with its task, so the board showed the answer before the class had worked on it. It now waits until the teacher adds it (button "Add to the board picture", or the next press of Next / Page Down / right arrow, like a build in a slide show); parts of earlier stops always show; Next stays on at the last stop while its part is still to add (`boardAt`).
 
 ## Curriculum sources looked at
 

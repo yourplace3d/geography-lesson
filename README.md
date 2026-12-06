@@ -40,7 +40,9 @@ Operators and their levels of demand (AFB I–III) are the KMK's lists for geogr
 requirements, 1989 as amended 2005; `src/operators.ts`): the level depends on the subject (`vergleichen` is
 II in geography, III in history; in history `interpretieren`, `erörtern` and `darstellen` ask for all three).
 The player shows the operator in the lesson's language with its level and a one-line hint, builds the board
-picture up to the stop shown, keeps the expected answer behind a button, and has a projector view (large
+picture from the stops before (a stop's own part waits until the teacher adds it, by its button or by the next
+press of Next, Page Down or the right arrow, like a build in a slide show), keeps the expected answer behind a
+button (the link and the file carry it unless the teacher ticks "Leave out the expected answers"), and has a projector view (large
 type, the card beside the model, the panel away). Page Down and Page Up (a presenter's clicker) move between
 stops, and so do the arrow keys on the card. In the link a stop is an array by position
 (`[title, task, view, check, op, board, expect]`, empty ends dropped) and the lesson carries `v`, `sj`

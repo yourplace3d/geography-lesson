@@ -90,6 +90,7 @@
           <div class="lesson-board" id="lesson-board" hidden>
             <button type="button" class="link-btn lesson-board-btn" id="lesson-board-btn" aria-expanded="true" aria-controls="lesson-board-list" data-t="boardLabel">Board picture</button>
             <ul class="lesson-board-list" id="lesson-board-list"></ul>
+            <button type="button" class="btn lesson-board-add" id="lesson-board-add" data-t="boardAdd" hidden>Add to the board picture</button>
           </div>
           <div class="lesson-nav">
             <button type="button" class="btn" id="lesson-back" data-t="lessonBack">‹ Back</button>
@@ -204,6 +205,7 @@
               <button type="button" class="btn" id="lesson-save" data-t="lessonSave">Save as a file</button>
               <button type="button" class="btn" id="lesson-clear" data-t="lessonClear">Start a new lesson</button>
             </div>
+            <label class="lesson-handout" id="lesson-handout" hidden><input type="checkbox" id="lesson-no-expect" /> <span data-t="lessonNoExpect">Leave out the expected answers (to hand to pupils)</span></label>
             <input type="text" class="lesson-link" id="lesson-link" readonly hidden aria-label="Lesson link" data-t-attr="aria-label:lessonLink" />
             <p class="route-note" id="lesson-note" role="status" hidden></p>
             <button type="button" class="btn btn-wide" id="lesson-open" data-t="lessonOpen">Open a lesson file</button>

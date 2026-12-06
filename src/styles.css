@@ -2515,6 +2515,25 @@ a.fab {
   color: var(--muted);
 }
 
+.lesson-board-add {
+  margin-top: 8px;
+}
+
+.lesson-handout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.lesson-handout input {
+  margin: 2px 0 0;
+  flex: none;
+}
+
 .lesson-board-part.is-new {
   color: var(--text);
   font-weight: 600;

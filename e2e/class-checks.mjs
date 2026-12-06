@@ -4,12 +4,15 @@
  * operator in the lesson's language with the level the subject gives it ("vergleichen" is level III in
  * history, II in geography) and a one-line hint; the board picture grows stop by stop, the newest part
  * marked; the expected answer stays hidden until the teacher shows it, and hides again on the next
- * stop; a presenter's clicker (Page Down, Page Up) and the arrow keys on the card move between stops;
+ * stop; a stop's board part waits until the teacher adds it, by its button or by "next" (like a build
+ * in a slide show); a presenter's clicker (Page Down, Page Up) and the arrow keys on the card move between stops;
  * the projector view puts the card beside the model in large type with the panel, buttons and hints
  * away, and ends when the lesson is changed; in the editor, the subject changes the levels, an
  * operator the subject's list lacks stays and says so, and edits are kept; and the projector view in
  * German at the sizes projectors have (1024 × 768, 1280 × 800).
  */
+
+import { readFileSync } from 'node:fs';
 
 const A = { lat: 48.7765, lon: 9.1772 };
 const view = (az) => `lat=${A.lat}&lon=${A.lon}&km=2&ex=1.5&cam=${az},40,2600,0,0`;
@@ -28,7 +31,7 @@ const LESSON = {
 };
 
 export async function classChecks({ browser, base, routeAll, expect, watchConsole, waitStage, shot }) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true });
   await routeAll(ctx);
   const page = await ctx.newPage();
   watchConsole(page, 'class');
@@ -45,35 +48,45 @@ export async function classChecks({ browser, base, routeAll, expect, watchConsol
   expect((await page.textContent('#lesson-levels')) === 'Levels: I → II → III', `the levels follow the subject: comparing is level III in history (“${await page.textContent('#lesson-levels')}”)`);
   expect(/^I\s*beschreiben$/.test(await page.textContent('.lesson-stop:nth-child(1) .lesson-op-preview')), 'each stop in the list shows its level and operator, in the lesson’s language');
 
-  // ---- playing: operator, board picture, expected answer
+  // ---- playing: operator, expected answer, and the board picture, which the teacher adds to
   await page.click('#lesson-play');
   await at(0);
   expect((await chip()) === 'AFB I beschreiben' && /geordnet/.test(await page.textContent('#lesson-op-hint')), `a German lesson shows its operator in German, even in an English browser (“${await chip()}”)`);
   const board = () => page.$$eval('.lesson-board-part', (li) => li.map((x) => ({ text: x.textContent, isNew: x.classList.contains('is-new') })));
-  let parts = await board();
-  expect(parts.length === 1 && parts[0].isNew, 'the board picture starts with the first stop’s part');
+  expect(
+    (await board()).length === 0 && (await page.isVisible('#lesson-board-add')) && (await page.textContent('#lesson-board-add')) === 'Add to the board picture',
+    'the stop’s board part doesn’t come with the task: it secures the result, so it waits for the teacher',
+  );
   expect((await page.isVisible('#lesson-expect-btn')) && (await page.isHidden('#lesson-expect-text')), 'the expected answer is hidden, with a button to show it');
   await page.click('#lesson-expect-btn');
   expect((await page.isVisible('#lesson-expect-text')) && /Berg, Fluss/.test(await page.textContent('#lesson-expect-text')) && (await page.textContent('#lesson-expect-btn')) === 'Hide the expected answer', 'the teacher can show the expected answer');
+  await page.click('#lesson-board-add');
+  let parts = await board();
+  expect(parts.length === 1 && parts[0].isNew && (await page.isHidden('#lesson-board-add')) && (await info()).playing.index === 0, 'the teacher adds it to the board: it shows, marked as the newest');
 
-  // ---- a presenter's clicker sends Page Down and Page Up
+  // ---- a presenter's clicker sends Page Down and Page Up; like a build in a slide show, "next" adds a stop's board part before it moves on
   await page.keyboard.press('PageDown');
   await at(1);
   parts = await board();
-  expect(parts.length === 2 && !parts[0].isNew && parts[1].isNew && /Sicht/.test(parts[1].text), 'Page Down (a clicker) goes to the next stop; the board grows by one part, the newest marked');
+  expect(parts.length === 1 && !parts[0].isNew && (await page.isVisible('#lesson-board-add')), 'Page Down (a clicker) goes to the next stop: the board keeps the earlier part, and the new stop’s part waits');
   expect(await page.isHidden('#lesson-expect'), 'a stop without an expected answer has no button for it');
   await page.focus('#lesson-next');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelectorAll('.lesson-board-part').length === 2);
+  parts = await board();
+  expect(parts[1].isNew && /Sicht/.test(parts[1].text) && (await info()).playing.index === 1, 'the next press adds the stop’s part first (here the right arrow on the card), and stays on the stop');
   await page.keyboard.press('ArrowRight');
   await at(2);
   expect(
     (await chip()) === 'AFB III vergleichen' && /beurteilen/.test(await page.textContent('#lesson-op-hint')) && (await board()).length === 2 && (await page.isHidden('#lesson-expect-text')),
-    `on the card, the right arrow goes on too; in history comparing asks for a judgement (“${await chip()}”), the board stays, the expected answer starts hidden`,
+    `the press after goes on; in history comparing asks for a judgement (“${await chip()}”), the board stays, the expected answer starts hidden`,
   );
+  expect(await page.isDisabled('#lesson-next'), 'on the last stop, with no board part left to add, Next is off');
   await page.keyboard.press('PageUp');
   await at(1);
+  expect((await board()).length === 2 && (await page.isHidden('#lesson-board-add')), 'Page Up goes back; a part once added stays on the board');
   await page.keyboard.press('PageDown');
   await at(2);
-  expect(true, 'Page Up goes back');
 
   await page.click('#lesson-board-btn');
   expect((await page.isHidden('#lesson-board-list')) && (await page.getAttribute('#lesson-board-btn', 'aria-expanded')) === 'false', 'the board picture can be folded away');
@@ -125,6 +138,18 @@ export async function classChecks({ browser, base, routeAll, expect, watchConsol
     draft.version === 2 && draft.subject === 'geo' && draft.lang === 'de' && draft.stops[2].op === 'interpretieren' && draft.stops[2].board === '3. Neu' && !('expect' in draft.stops[2]),
     'the edits are kept on the device with the subject and language, an emptied part removed',
   );
+
+  // ---- handing it out: by default with the expected answers (the teacher's own lesson on the classroom computer); a tick leaves them out
+  expect((await page.isVisible('#lesson-handout')) && (await page.isChecked('#lesson-no-expect')) === false, 'by default the lesson leaves with its expected answers; a tick, off at first, leaves them out');
+  const saved = async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#lesson-save')]);
+    return JSON.parse(readFileSync(await download.path(), 'utf8'));
+  };
+  let file = await saved();
+  expect(file.stops[0].expect === 'Berg, Fluss, Straße im Tal', 'the file keeps the expected answers by default');
+  await page.check('#lesson-no-expect');
+  file = await saved();
+  expect(file.stops.every((stop) => 'expect' in stop === false) && file.stops[0].board === 'Lage: auf dem Berg, über dem Fluss' && file.stops.length === 3, 'ticked, the file leaves them out and keeps everything else');
   await ctx.close();
 
   // ---- the projector view in German, at the sizes projectors have
@@ -142,6 +167,8 @@ export async function classChecks({ browser, base, routeAll, expect, watchConsol
     await p.waitForFunction(() => window.__yourPlace.lesson().stops === 3);
     await p.click('#lesson-play');
     await p.waitForFunction(() => window.__yourPlace.lesson().playing?.index === 0);
+    await p.keyboard.press('PageDown');
+    await p.waitForFunction(() => document.querySelectorAll('.lesson-board-part').length === 1);
     await p.keyboard.press('PageDown');
     await p.waitForFunction(() => window.__yourPlace.lesson().playing?.index === 1);
     await p.click('#lesson-projector');

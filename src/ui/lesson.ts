@@ -10,7 +10,7 @@ import { lang, MESSAGES, t, type Lang } from '../i18n';
 import { hintOf, judges, LEVEL_MARK, levelOf, operatorById, operatorsFor, SPANS, SUBJECTS, type Operator, type Subject } from '../operators';
 import { count } from '../count';
 import { formatCheck, judge, parseCheck, withoutPin, type Check, type PinAnswer } from '../lesson';
-import { BOARD_MAX, boardUpTo, EXPECT_MAX, lessonSubject, levelPath } from '../lesson';
+import { BOARD_MAX, boardAt, EXPECT_MAX, lessonSubject, levelPath, withoutExpected } from '../lesson';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
 
 export interface LessonHost {
@@ -59,6 +59,8 @@ export class LessonController {
   private big = false;
   /** the board picture is open in the player */
   private boardOpen = true;
+  /** the stops whose board part the teacher added while playing */
+  private added = new Set<number>();
 
   constructor(private readonly host: LessonHost) {
     this.draft = this.readDraft();
@@ -113,6 +115,7 @@ export class LessonController {
 
   private start(lesson: Lesson, code: string, index: number): void {
     this.play = { lesson, code, index: -1 };
+    this.added.clear();
     this.host.playing(true);
     $('lesson-bar').hidden = false;
     this.goTo(index);
@@ -152,7 +155,7 @@ export class LessonController {
     if (check) $('lesson-check-hint').textContent = check.kind === 'high' ? t.checkHintHigh : check.kind === 'low' ? t.checkHintLow : t.checkHintSpot;
     if (moved) this.result('');
     $<HTMLButtonElement>('lesson-back').disabled = i === 0;
-    $<HTMLButtonElement>('lesson-next').disabled = i === p.lesson.stops.length - 1;
+    this.updateNext();
     const hash = `#${lessonHash(p.code, i)}`;
     if (hash !== location.hash) history.replaceState(null, '', hash);
     if (moved) this.host.show(stop.view);
@@ -174,17 +177,48 @@ export class LessonController {
     this.render();
   }
 
-  /** The board picture as it stands at the stop shown: one part per stop so far, the newest marked. */
+  /** The stop's board part, if it has one the teacher hasn't added yet. */
+  private pendingBoard(): boolean {
+    const p = this.play;
+    return !!p && !!p.lesson.stops[p.index]?.board && !this.added.has(p.index);
+  }
+
+  /** Next, Page Down and the right arrow: first the stop's board part, then the next stop. */
+  private forward(): void {
+    const p = this.play;
+    if (!p) return;
+    if (this.pendingBoard()) this.addBoard();
+    else this.goTo(p.index + 1);
+  }
+
+  private addBoard(): void {
+    const p = this.play;
+    if (!p) return;
+    this.added.add(p.index);
+    this.boardOpen = true;
+    this.renderBoard();
+    this.updateNext();
+  }
+
+  private updateNext(): void {
+    const p = this.play;
+    if (p) $<HTMLButtonElement>('lesson-next').disabled = p.index === p.lesson.stops.length - 1 && !this.pendingBoard();
+  }
+
+  /**
+   * The board picture as it stands at the stop shown: the parts of the stops before, and this stop's
+   * part once added (it is the stop's result, so it doesn't come with the task), the newest marked.
+   */
   private renderBoard(): void {
     const p = this.play;
     if (!p) return;
-    const parts = boardUpTo(p.lesson, p.index);
-    const any = p.lesson.stops.some((s) => s.board);
-    $('lesson-board').hidden = !any;
+    const parts = boardAt(p.lesson, p.index, this.added.has(p.index));
+    $('lesson-board').hidden = !p.lesson.stops.some((s) => s.board);
     const list = $('lesson-board-list');
-    list.hidden = !this.boardOpen;
+    list.hidden = !this.boardOpen || !parts.length;
     $('lesson-board-btn').setAttribute('aria-expanded', String(this.boardOpen));
     list.replaceChildren(...parts.map((part) => el('li', { class: part.index === p.index ? 'lesson-board-part is-new' : 'lesson-board-part' }, part.text)));
+    $('lesson-board-add').hidden = !this.pendingBoard();
   }
 
   private showExpect(on: boolean): void {
@@ -234,7 +268,8 @@ export class LessonController {
   private bind(): void {
     $('lesson-add').addEventListener('click', () => this.add());
     $('lesson-back').addEventListener('click', () => this.play && this.goTo(this.play.index - 1));
-    $('lesson-next').addEventListener('click', () => this.play && this.goTo(this.play.index + 1));
+    $('lesson-next').addEventListener('click', () => this.forward());
+    $('lesson-board-add').addEventListener('click', () => this.addBoard());
     $('lesson-edit').addEventListener('click', () => this.stop());
     $('lesson-check-btn').addEventListener('click', () => this.checkAnswer());
     $('lesson-expect-btn').addEventListener('click', () => this.showExpect($('lesson-expect-text').hidden));
@@ -254,7 +289,8 @@ export class LessonController {
       const by = e.key === 'PageDown' || (onCard && e.key === 'ArrowRight') ? 1 : e.key === 'PageUp' || (onCard && e.key === 'ArrowLeft') ? -1 : 0;
       if (!by) return;
       e.preventDefault();
-      this.goTo(p.index + by);
+      if (by > 0) this.forward();
+      else this.goTo(p.index - 1);
     });
     const subject = $<HTMLSelectElement>('lesson-subject');
     subject.replaceChildren(...SUBJECTS.map((s) => el('option', { value: s, textContent: t.subjects[s] })));
@@ -347,8 +383,13 @@ export class LessonController {
     this.start(lesson, await packLesson(lesson), 0);
   }
 
+  /** The lesson as it leaves the device: without the expected answers when the teacher ticked that. */
+  private handout(): Lesson {
+    return $<HTMLInputElement>('lesson-no-expect').checked ? withoutExpected(this.draft) : this.draft;
+  }
+
   private async link(): Promise<string> {
-    const code = await packLesson(this.draft);
+    const code = await packLesson(this.handout());
     return `${location.origin}${location.pathname}#${lessonHash(code, 0)}`;
   }
 
@@ -357,7 +398,7 @@ export class LessonController {
     const long = url.length > LINK_COMFORT ? ` ${t.lessonLongLink}` : '';
     try {
       await navigator.clipboard.writeText(url);
-      this.note(t.lessonCopied + long);
+      this.note((this.handout() === this.draft ? t.lessonCopied : t.lessonCopiedNoExpect) + long);
       count('made', 'link');
     } catch {
       // no clipboard (an old browser, or no permission): show the link to copy by hand
@@ -372,7 +413,7 @@ export class LessonController {
 
   private saveFile(): void {
     const name = (this.draft.title || t.lessonTitle).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'lesson';
-    this.host.save(new Blob([lessonFile(this.draft)], { type: 'application/json' }), `${name}.lesson.json`);
+    this.host.save(new Blob([lessonFile(this.handout())], { type: 'application/json' }), `${name}.lesson.json`);
     count('made', 'file');
   }
 
@@ -407,6 +448,7 @@ export class LessonController {
     const name = $<HTMLInputElement>('lesson-name');
     if (name.value !== this.draft.title) name.value = this.draft.title;
     $<HTMLSelectElement>('lesson-subject').value = lessonSubject(this.draft);
+    $('lesson-handout').hidden = !stops.some((s) => s.expect);
     $('lesson-stops').replaceChildren(...stops.map((s, i) => this.item(s, i)));
     const path = levelPath(this.draft);
     const levels = $('lesson-levels');

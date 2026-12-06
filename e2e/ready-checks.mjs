@@ -48,7 +48,14 @@ export async function readyChecks({ browser, base, routeAll, expect, watchConsol
   await page.waitForFunction(() => window.__yourPlace.lesson().playing?.index === 0 && window.__yourPlace.stage === 'ready', null, { timeout: 60000 });
   expect(/Stop 1 of 7/.test(await page.textContent('#lesson-count')), 'it plays: stop 1 of 7');
 
+  // Next adds a stop's board part first, then goes on: two presses per stop
+  await page.click('#lesson-next');
+  expect(
+    (await page.evaluate(() => window.__yourPlace.lesson().playing?.index)) === 0 && (await page.$$('.lesson-board-part')).length === 1,
+    'Next first adds the stop’s part to the board picture, then moves on',
+  );
   // a checked task: stop 3 asks for the highest point
+  await page.click('#lesson-next');
   await page.click('#lesson-next');
   await page.click('#lesson-next');
   await page.waitForFunction(() => window.__yourPlace.lesson().playing?.index === 2 && window.__yourPlace.stage === 'ready' && !window.__yourPlace.moving(), null, { timeout: 60000 });

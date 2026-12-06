@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { judges, levelOf, OPERATORS, operatorById, operatorsFor, SUBJECTS } from '../src/operators';
-import { BOARD_MAX, boardUpTo, cleanLesson, EXPECT_MAX, formatCheck, lessonSubject, levelPath, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutPin, type Lesson } from '../src/lesson';
+import { BOARD_MAX, boardAt, cleanLesson, EXPECT_MAX, formatCheck, lessonSubject, levelPath, heightTolerance, judge, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseCheck, parseLessonFile, readLessonHash, TASK_MAX, unpackLesson, withoutExpected, withoutPin, type Lesson } from '../src/lesson';
 
 const b64url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const view = (i: number) => `lat=${(47.4 + i / 100).toFixed(5)}&lon=10.98000&km=4&ex=2&ct=1&cam=30.5,55,5200,0,${i * 10}&dl=steep&im=S2B_32TPT_2026091${i % 10}_0`;
@@ -147,11 +147,22 @@ describe('class mode: operators, board picture, expected answer', () => {
     expect(l?.stops[1].expect?.length).toBe(EXPECT_MAX);
   });
 
-  it('lists the levels in order, and builds the board picture up to a stop', () => {
+  it('lists the levels in order, and builds the board picture: earlier stops’ parts, this stop’s only once added', () => {
     expect(levelPath(full)).toEqual([1, 2, 3]);
-    expect(boardUpTo(full, 0)).toEqual([{ index: 0, text: '1. Lage: auf dem Berg' }]);
-    expect(boardUpTo(full, 1)).toEqual([{ index: 0, text: '1. Lage: auf dem Berg' }]);
-    expect(boardUpTo(full, 3).map((p) => p.index)).toEqual([0, 2]);
+    expect(boardAt(full, 0, false)).toEqual([]);
+    expect(boardAt(full, 0, true)).toEqual([{ index: 0, text: '1. Lage: auf dem Berg' }]);
+    expect(boardAt(full, 1, false)).toEqual([{ index: 0, text: '1. Lage: auf dem Berg' }]);
+    expect(boardAt(full, 2, false).map((p) => p.index)).toEqual([0]);
+    expect(boardAt(full, 2, true).map((p) => p.index)).toEqual([0, 2]);
+    expect(boardAt(full, 3, false).map((p) => p.index)).toEqual([0, 2]);
+  });
+
+  it('hands out a lesson without its expected answers, and leaves the rest as it is', () => {
+    const out = withoutExpected(full);
+    expect(out.stops.some((s) => 'expect' in s)).toBe(false);
+    expect(out.stops.map((s) => s.board)).toEqual(full.stops.map((s) => s.board));
+    expect({ ...out, stops: out.stops.map((s) => s.title) }).toEqual({ ...full, stops: full.stops.map((s) => s.title) });
+    expect(full.stops[0].expect).toBe('Berg, Fluss, Straße');
   });
 
   it('knows each operator once, in all four languages, each in at least one subject’s list', () => {

@@ -253,7 +253,15 @@ export function levelPath(lesson: Lesson): Span[] {
   });
 }
 
-/** The board picture as it stands at a stop: the parts of that stop and the ones before it, with their stop's index. */
-export function boardUpTo(lesson: Lesson, index: number): { index: number; text: string }[] {
-  return lesson.stops.slice(0, index + 1).flatMap((s, i) => (s.board ? [{ index: i, text: s.board }] : []));
+/**
+ * The board picture as it stands at a stop: the parts of the stops before it, and the stop's own part
+ * once it was added (it secures the stop's result, so it doesn't come with the task), with their stop's index.
+ */
+export function boardAt(lesson: Lesson, index: number, added: boolean): { index: number; text: string }[] {
+  return lesson.stops.slice(0, index + (added ? 1 : 0)).flatMap((s, i) => (s.board ? [{ index: i, text: s.board }] : []));
+}
+
+/** The lesson without its expected answers, to hand to pupils. */
+export function withoutExpected(lesson: Lesson): Lesson {
+  return { ...lesson, stops: lesson.stops.map(({ expect: _drop, ...stop }) => (void _drop, stop)) };
 }

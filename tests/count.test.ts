@@ -9,9 +9,9 @@ describe('counting', () => {
   });
 
   it('counts on the site, never on this computer’s own addresses or under automation', () => {
-    expect(counting({ hostname: 'mindmacher.com' }, {})).toBe(true);
+    expect(counting({ hostname: 'yourplace3d.github.io' }, {})).toBe(true);
     expect(counting({ hostname: 'yourplace3d.github.io' }, { webdriver: false })).toBe(true);
     for (const hostname of ['localhost', '127.0.0.1', '[::1]', 'mac.local']) expect(counting({ hostname }, {})).toBe(false);
-    expect(counting({ hostname: 'mindmacher.com' }, { webdriver: true })).toBe(false);
+    expect(counting({ hostname: 'yourplace3d.github.io' }, { webdriver: true })).toBe(false);
   });
 });

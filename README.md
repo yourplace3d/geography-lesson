@@ -4,9 +4,9 @@
 task for each, and gives the class one link. Ready-made lessons adapt to the teacher's own place. Free,
 no account, works on a tablet.**
 
-**[Open 3D Teaching →](https://mindmacher.com/A.I.teaching-3D/)** · [The app](https://mindmacher.com/A.I.teaching-3D/app/) · [How it works](https://mindmacher.com/A.I.teaching-3D/about/) · [Changelog](CHANGELOG.md)
+**[Open 3D Teaching →](https://yourplace3d.github.io/geography-lesson/)** · [The app](https://yourplace3d.github.io/geography-lesson/app/) · [How it works](https://yourplace3d.github.io/geography-lesson/about/) · [Changelog](CHANGELOG.md)
 
-(Not live yet: see “Where it's published” below.)
+(Published on this repository's GitHub Pages: see “Where it's published” below.)
 
 ## The pages
 
@@ -150,11 +150,12 @@ npm run e2e        # build + headless-browser test (needs Playwright), screensho
 It is a static TypeScript app on three.js with no server and no API keys: the browser fetches map
 tiles, terrain and address search straight from free public services.
 
-**Where it's published.** Meant for `https://mindmacher.com/A.I.teaching-3D/`, which is `SITE_URL` in
+**Where it's published.** On this repository's GitHub Pages, `https://yourplace3d.github.io/geography-lesson/`, which is `SITE_URL` in
 `vite.config.ts` (or the `SITE_URL` environment variable in the build), so canonical links, preview images
 and the sitemap use it. All paths are relative, so the build works under any address.
-`.github/workflows/pages.yml` tests and builds on every push to `main`; it publishes to this repository's
-GitHub Pages only when started by hand. Nothing is live yet.
+`.github/workflows/pages.yml` tests and builds on every push to `main`; it publishes only when started by
+hand (Actions → “Deploy to GitHub Pages” → “Run workflow” on `main`), so nothing goes live by accident.
+GitHub Pages has to be switched on once: Settings → Pages → Build and deployment → Source: “GitHub Actions”.
 
 ## How it works
 

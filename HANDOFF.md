@@ -29,7 +29,7 @@ A new app, now named **3D Teaching**: a teacher collects views of a 3D model as 
 2. **What a lesson is:** stops in order; each is a saved view plus a title and a task.
 3. **Output:** plain web only. A lesson is a link, plus a small readable lesson file (JSON) when a link gets too long.
 4. **Ready-made lessons:** defaults based on school curricula that teachers adapt to their own place, with a check that the place fits.
-5. **Name:** 3D Teaching. **Address:** `https://mindmacher.com/A.I.teaching-3D/` (owner's choice; `SITE_URL` in `vite.config.ts`). Not connected yet: how mindmacher.com is hosted could not be seen from the session.
+5. **Name:** 3D Teaching. **Address:** `https://yourplace3d.github.io/geography-lesson/`, this repository's GitHub Pages (`SITE_URL` in `vite.config.ts`). The owner's own website only links to it (owner, 6 December: the ZIP for it was "only for linking"); do not name that website in the repository.
 6. **Pages:** a landing page at `/`, the app at `/app/`, the about page at `/about/`.
 7. **Counter:** Supabase, counts only: visits, lessons made and opened, ready-made lessons used.
 
@@ -55,7 +55,7 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Known gaps
 
-- **Going live:** merge `3d-teaching` into `main`, then connect the address. If mindmacher.com is a GitHub Pages site of an account that can own this repository, a repository named `A.I.teaching-3D` would appear at that path; otherwise the domain's host needs a forward or proxy from `/A.I.teaching-3D/` to the published files. Ask the owner how mindmacher.com is hosted.
+- **Going live (6 December):** `3d-teaching` is merged into `main` (fast-forward), and GitHub's test run on `main` passed. GitHub Pages has to be switched on once by the owner (Settings → Pages → Build and deployment → Source: "GitHub Actions"); sessions cannot reach that part of the GitHub API. Then the deploy is started by hand: Actions → "Deploy to GitHub Pages" → "Run workflow" on `main`.
 - The link preview image (`public/og.jpg`) and the about page's old screenshot (`public/screenshot.jpg`, no longer shown) still show the data app (Freiburg rents). Make a new preview image.
 - The hosted Freiburg timetable example runs out on 12 December 2026.
 - Lesson templates are only in German and English; Spanish and Portuguese visitors get the English texts.
@@ -63,7 +63,7 @@ Second session (branch `3d-teaching`, not merged yet):
 
 ## Next steps
 
-1. mindmacher.com is on Hostinger. The owner uploads a ZIP of `dist/` (folder `A.I.teaching-3D`) into `public_html` by hand; a ZIP was handed over on 5 December. Merge `3d-teaching` into `main` when the owner says yes.
+1. Publishing: see "Going live" above. The ZIP of `dist/` for the owner's website is no longer needed (it was only for linking).
 2. **The lesson generator:** see "Plan: the lesson generator" above; it comes before more ready-made lessons. More ready-made lessons: the Alps (needs relief, e.g. at least 600 m), the North Sea coast and coastal protection (needs sea), low mountain ranges (relief 200 m or more). Read the chosen curriculum in full first.
 3. A new link preview image for 3D Teaching.
 4. **Geography tools worth adding** (earlier brainstorm; re-test first): then-and-now satellite pairs, sun and shade by time of day, a water level slider (labelled as not a flood forecast), greenness from the satellite's red and near-infrared files.

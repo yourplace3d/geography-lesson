@@ -43,7 +43,7 @@ square, so the camera flies from site to site: Athens from above (508/507 BC, Cl
 the satellite picture (the Council of 500); the Pnyx (6,000 citizens for some decisions; the class puts the
 pin on it); the Kerameikos (487 BC, the first ostracism); the Acropolis with contour lines and heights twice
 as tall (480 BC, the Persians: why was only one side guarded?); the theatre compared with the Pnyx; and
-today's parliament (300 members) for a written judgement: was Athens a democracy as we understand it today?
+today's parliament (300 seats) for a written judgement: was Athens a democracy as we understand it today?
 The operators climb from naming (I) to judging (III); every stop has a board part and an expected answer
 that ends with the sources of its facts (Aristotle's Constitution of the Athenians, Herodotus, Plutarch,
 Aristophanes, the German Archaeological Institute's Kerameikos excavation, M. H. Hansen on the assembly,

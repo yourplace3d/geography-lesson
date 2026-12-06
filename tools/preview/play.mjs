@@ -1,0 +1,131 @@
+/**
+ * Plays a lesson on the stage (stage.mjs: real terrain and satellite pictures, buildings from a
+ * GeoJSON file) and takes a picture of every step: each stop's opening (if it has one), its task,
+ * a spot-checked task with the pin on the answer, the last board picture, and the builder.
+ *
+ *   npm run build
+ *   NODE_USE_ENV_PROXY=1 node tools/preview/play.mjs --out <folder> --cache <folder> \
+ *     [--open '#ex=athens'] [--buildings <file.geojson>] [--lang de] [--size 1280x800] [--scale 2] [--card]
+ *
+ * --open is the part of the app's address after "app/": an example (#ex=athens, the default) or a
+ * lesson link (#ls=…). --card keeps the card beside the model instead of the projector view.
+ * Pictures: 01a-opening.png, 01b-task.png, 03c-checked.png, …, 07d-board.png, 90-builder.png.
+ * The buildings are not the app's own: see stage.mjs before showing a picture to anyone.
+ */
+
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
+import { arg, arrived, openStage, toLocal } from './stage.mjs';
+
+const out = arg('out');
+if (!out) {
+  console.error('usage: node tools/preview/play.mjs --out <folder> --cache <folder> [--open "#ex=athens"] [--buildings <file.geojson>] [--lang de] [--size 1280x800] [--scale 2] [--card]');
+  process.exit(2);
+}
+mkdirSync(out, { recursive: true });
+const open = arg('open', '#ex=athens');
+const [width, height] = arg('size', '1280x800').split('x').map(Number);
+const projector = !process.argv.includes('--card');
+
+/** The lesson a lesson link carries (src/lesson.ts): its stops are arrays, [title, task, view, check, …]. */
+function lessonOf(hash) {
+  const code = new URLSearchParams(hash.replace(/^#/, '')).get('ls') ?? '';
+  const bytes = Buffer.from(code.slice(1), 'base64url');
+  return JSON.parse((code[0] === 'z' ? inflateRawSync(bytes) : bytes).toString('utf8'));
+}
+
+const stage = await openStage({ dist: arg('dist', 'dist'), buildings: arg('buildings'), cache: arg('cache'), width, height, scale: Number(arg('scale', '1')), lang: arg('lang', 'en') });
+const { page } = stage;
+const shot = (name) => page.screenshot({ path: join(out, `${name}.png`), timeout: 120000 });
+const playing = () => page.evaluate(() => window.__yourPlace.lesson().playing);
+/** The spotlight fades in once the camera has arrived. */
+const lit = async () => {
+  await page.waitForFunction(() => !window.__yourPlace.spotlight() || window.__yourPlace.spotlight().strength >= 1, null, { timeout: 20000, polling: 200 }).catch(() => undefined);
+  await page.waitForTimeout(300);
+};
+
+try {
+  await page.goto(`${stage.site}app/${open}`);
+  await page.waitForFunction(() => window.__yourPlace?.lesson()?.playing?.index === 0, null, { timeout: 60000 });
+  const lesson = lessonOf(await page.evaluate(() => location.hash));
+  console.log(`“${lesson.t}”: ${lesson.s.length} stops`);
+  await arrived(page);
+  console.log('model:', JSON.stringify(await page.evaluate(() => window.__yourPlace.stats())));
+  if (projector) {
+    await page.click('#lesson-projector');
+    await page.waitForTimeout(800);
+    await arrived(page);
+  }
+
+  for (let i = 0; i < lesson.s.length; i++) {
+    const [title, , view, check] = lesson.s[i];
+    await page.waitForFunction((k) => window.__yourPlace.lesson().playing?.index === k, i, { timeout: 60000 });
+    await arrived(page);
+    if (/(^|&)im=/.test(view)) {
+      // the stop's satellite picture takes a moment to load
+      await page.waitForFunction(() => ['shown', 'none', 'error'].includes(window.__yourPlace.satellite()?.view), null, { timeout: 120000, polling: 500 }).catch(() => undefined);
+      console.log(`stop ${i + 1}: satellite picture ${JSON.stringify(await page.evaluate(() => window.__yourPlace.satellite()?.view))}`);
+      await page.waitForTimeout(800);
+    }
+    await lit();
+    const n = String(i + 1).padStart(2, '0');
+    console.log(`stop ${i + 1} “${title}”: ${(await playing()).phase}, spotlight ${JSON.stringify(await page.evaluate(() => window.__yourPlace.spotlight()))}`);
+    if ((await playing()).phase === 'opening') {
+      await shot(`${n}a-opening`);
+      await page.click('#lesson-next');
+      await page.waitForTimeout(500);
+    }
+    await shot(`${n}b-task`);
+
+    // a task checked against a spot: put the pin on it, where it shows on screen, and check
+    const spot = /^p:(-?[\d.]+),(-?[\d.]+),\d+$/.exec(check ?? '');
+    if (spot) {
+      const centre = new URLSearchParams(view);
+      const want = toLocal({ lat: Number(centre.get('lat')), lon: Number(centre.get('lon')) }, Number(spot[1]), Number(spot[2]));
+      const at = await page.evaluate((w) => {
+        let best = null;
+        for (let x = 20; x < innerWidth - 20; x += 8)
+          for (let y = 20; y < innerHeight - 20; y += 8) {
+            // only where the model itself is on top, not under the stop's text or a button
+            if (document.elementFromPoint(x, y)?.id !== 'scene') continue;
+            const hit = window.__yourPlace.pick(x, y);
+            if (!hit) continue;
+            const d = Math.hypot(hit.e - w.e, hit.n - w.n);
+            if (!best || d < best.d) best = { x, y, d: Math.round(d) };
+          }
+        return best;
+      }, want);
+      if (at) {
+        await page.mouse.click(at.x, at.y);
+        await page.waitForTimeout(400);
+        await page.click('#lesson-check-btn');
+        await page.waitForTimeout(400);
+        console.log(`stop ${i + 1}: pin ${at.d} m from the answer: “${await page.textContent('#lesson-check-result')}”`);
+        await shot(`${n}c-checked`);
+      } else console.log(`stop ${i + 1}: the answer is not in view`);
+    }
+
+    // the stop's board part, then on
+    const hadBoard = await page.isVisible('#lesson-board-add');
+    if (hadBoard) {
+      await page.click('#lesson-next');
+      await page.waitForTimeout(500);
+    }
+    if (i === lesson.s.length - 1) {
+      if (hadBoard) await shot(`${n}d-board`);
+    } else await page.click('#lesson-next');
+  }
+
+  // "Change this lesson": the builder
+  if (projector) {
+    await page.click('#lesson-projector');
+    await page.waitForTimeout(500);
+  }
+  await page.click('#lesson-edit');
+  await page.waitForTimeout(800);
+  await shot('90-builder');
+  console.log('builder:', await page.textContent('#lesson-levels'));
+} finally {
+  await stage.close();
+}

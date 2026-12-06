@@ -220,8 +220,8 @@ const ATHENS: ExampleLesson = {
         en: '5. Acropolis: a steep citadel rock, sanctuary of the goddess Athena. Destroyed in 480 BC; the Parthenon from 447 BC.',
       },
       expect: {
-        de: 'Der Felsen fällt im Norden, Osten und Süden steil ab (enge Höhenlinien); nur von Westen führt ein bequemer Weg hinauf, dort steht das Tor. Über die steilen Seiten erwartete niemand einen Angriff – genau dort kamen die Perser hinauf. Quellen: Herodot, Historien 8,53; Bauabrechnungen des Parthenon (ab 447 v. Chr.).',
-        en: 'The rock drops steeply to the north, east and south (contour lines close together); only from the west does an easy path lead up, where the gateway stands. No one expected an attack up the steep sides – which is just where the Persians climbed. Sources: Herodotus, Histories 8.53; the Parthenon’s building accounts (from 447 BC).',
+        de: 'Der Felsen fällt im Norden, Osten und Süden steil ab (enge Höhenlinien); nur von Westen führt ein bequemer Weg hinauf, dort steht das Tor. Über die steilen Seiten erwartete niemand einen Angriff – genau dort kamen die Perser hinauf. Quellen: Herodot, Historien 8,52–53; Bauabrechnungen des Parthenon (ab 447 v. Chr.).',
+        en: 'The rock drops steeply to the north, east and south (contour lines close together); only from the west does an easy path lead up, where the gateway stands. No one expected an attack up the steep sides – which is just where the Persians climbed. Sources: Herodotus, Histories 8.52–53; the Parthenon’s building accounts (from 447 BC).',
       },
       camera: { at: S.acropolis, azimuth: 210, tilt: 55, zoom: 0.25 },
       pin: S.acropolis,
@@ -250,8 +250,8 @@ const ATHENS: ExampleLesson = {
       title: { de: 'Damals und heute', en: 'Then and now' },
       figure: { de: '300', en: '300' },
       headline: {
-        de: 'So viele Abgeordnete beraten heute im griechischen Parlament – gewählt von den Bürgerinnen und Bürgern.',
-        en: 'That many members sit in Greece’s parliament today – elected by the citizens, women and men alike.',
+        de: 'So viele Sitze hat das griechische Parlament heute. Gewählt wird es von den Bürgerinnen und Bürgern.',
+        en: 'That is how many seats Greece’s parliament has today. It is elected by the citizens, women and men alike.',
       },
       op: 'beurteilen',
       task: {
@@ -263,8 +263,8 @@ const ATHENS: ExampleLesson = {
         en: '7. Then: the citizens decided themselves – but only men. Today: women and men elect representatives.',
       },
       expect: {
-        de: 'Wie heute: Das Volk bestimmt, Ämter auf Zeit, jeder darf reden, Schutz vor Alleinherrschaft. Anders: Frauen, Fremde und Sklaven durften nicht mitbestimmen; die Bürger stimmten selbst ab, statt Abgeordnete zu wählen. Ein begründetes Urteil, z. B.: eine Demokratie, aber nur für einen kleinen Teil der Menschen. Quellen: Aristoteles, Der Staat der Athener 26,4 (Bürgerrecht, 451/450 v. Chr.); hellenicparliament.gr (300 Abgeordnete).',
-        en: 'As today: the people decide, offices for a set time, anyone may speak, protection against one-man rule. Different: women, foreigners and slaves had no say; the citizens voted themselves instead of electing representatives. A reasoned judgement, e.g.: a democracy, but only for a small part of the people. Sources: Aristotle, The Constitution of the Athenians 26.4 (citizenship, 451/450 BC); hellenicparliament.gr (300 members).',
+        de: 'Wie heute: Das Volk bestimmt, Ämter auf Zeit, jeder darf reden, Schutz vor Alleinherrschaft. Anders: Frauen, Fremde und Sklaven durften nicht mitbestimmen; die Bürger stimmten selbst ab, statt Abgeordnete zu wählen. Ein begründetes Urteil, z. B.: eine Demokratie, aber nur für einen kleinen Teil der Menschen. Quellen: Aristoteles, Der Staat der Athener 26,4 (Bürgerrecht, 451/450 v. Chr.); hellenicparliament.gr (300 Sitze).',
+        en: 'As today: the people decide, offices for a set time, anyone may speak, protection against one-man rule. Different: women, foreigners and slaves had no say; the citizens voted themselves instead of electing representatives. A reasoned judgement, e.g.: a democracy, but only for a small part of the people. Sources: Aristotle, The Constitution of the Athenians 26.4 (citizenship, 451/450 BC); hellenicparliament.gr (300 seats).',
       },
       // from the south: the Acropolis on the left, today's parliament on the right
       camera: { at: S.between, azimuth: 0, tilt: 50, zoom: 0.5 },

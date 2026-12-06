@@ -128,7 +128,7 @@ export async function exampleChecks({ browser, site, base, routeAll, expect, wat
   await arrived();
   await page.waitForFunction(() => (window.__yourPlace.spotlight()?.strength ?? 0) >= 1, null, { timeout: 20000, polling: 200 });
   const last = await page.evaluate(() => ({ spot: window.__yourPlace.spotlight(), figure: document.getElementById('lesson-figure').textContent, same: window.__yourPlace.timings === window.__firstLoad }));
-  expect(last.figure === '300' && last.spot?.radius === 250 && Math.hypot(last.spot.e - PARLIAMENT.e, last.spot.n - PARLIAMENT.n) < 3, 'the last stop lights today’s parliament, with its 300 members');
+  expect(last.figure === '300' && last.spot?.radius === 250 && Math.hypot(last.spot.e - PARLIAMENT.e, last.spot.n - PARLIAMENT.n) < 3, 'the last stop lights today’s parliament, with its 300 seats');
   expect(last.same, 'all seven stops were shown on the one model loaded at the start: the camera flew between them');
 
   // on the projector a message shows at the top, clear of the stop's text

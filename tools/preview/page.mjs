@@ -95,6 +95,7 @@ const T = de
       aboutStage: 'Die Bilder stammen von einer Vorschau-Bühne, nicht aus der veröffentlichten App. Das Gelände ist echt (Mapzen, AWS Terrain Tiles).',
       aboutBuildings: 'Die Gebäude sind ein Ersatz: © OpenStreetMap-Mitwirkende, Overture Maps Foundation. In der App selbst kommen sie aus OpenStreetMap über OpenFreeMap, dazu Straßen, Wasser und Grün; die echte Stunde sieht deshalb etwas anders aus.',
       aboutNone: 'Auf der Bühne fehlen Gebäude, Straßen, Wasser und Grün: Die echte Stunde zeigt sie.',
+      aboutPlain: 'Die Stunde läuft auf einer leeren Bühne, ohne 3D-Modell: Die Bilder zeigen sie so, wie die App sie zeigt, nichts ist ersetzt. Sie stammen aus einer Vorschau, nicht aus der veröffentlichten App.',
     }
   : {
       eyebrow: 'Preview · not published',
@@ -127,6 +128,7 @@ const T = de
       aboutStage: 'The pictures were made on a preview stage, not in the published app. The terrain is real (Mapzen, AWS Terrain Tiles).',
       aboutBuildings: 'The buildings are a stand-in: © OpenStreetMap contributors, Overture Maps Foundation. In the app itself they come from OpenStreetMap through OpenFreeMap, with roads, water and green as well, so the real lesson looks a little different.',
       aboutNone: 'The stage has no buildings, roads, water or green: the real lesson shows them.',
+      aboutPlain: 'The lesson plays on an empty stage, without the 3D model: the pictures show it as the app does, with nothing standing in. They come from a preview, not from the published app.',
     };
 /** What a picture panel shows, for readers who don't see it. */
 const PANELS = de
@@ -381,7 +383,7 @@ ${texts}
 
   <footer id="about" class="column">
     <h2>${esc(T.about)}</h2>
-    <p class="note">${esc(T.aboutStage)} ${esc(played.buildings ? T.aboutBuildings : T.aboutNone)}</p>
+    <p class="note">${esc(played.model === false ? T.aboutPlain : `${T.aboutStage} ${played.buildings ? T.aboutBuildings : T.aboutNone}`)}</p>
   </footer>
 </main>
 

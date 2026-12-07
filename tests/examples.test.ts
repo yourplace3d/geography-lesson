@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ATHENS_SITES, beyond, buildExample, EXAMPLES, exampleById, PHILOSOPHER_SITES, readExampleHash } from '../src/examples';
 import { castOf, cleanTalk, parseTalk, TALK_LINES } from '../src/comic/talk';
-import { BOARD_MAX, cleanLesson, EXPECT_MAX, FIGURE_MAX, HEADLINE_MAX, levelPath, LINK_COMFORT, MAX_STOPS, packLesson, parseCheck, parseFocus, TASK_MAX, TITLE_MAX } from '../src/lesson';
+import { BOARD_MAX, cleanLesson, EXPECT_MAX, FIGURE_MAX, HEADLINE_MAX, levelPath, LINK_COMFORT, MAX_STOPS, onStage, packLesson, parseCheck, parseFocus, TASK_MAX, TITLE_MAX } from '../src/lesson';
 import { levelOf, operatorById } from '../src/operators';
 import { makeProjector } from '../src/geo/projection';
 import { parseScene, tileForSquare, tileName } from '../src/data/sources/sentinel';
@@ -262,7 +262,22 @@ describe('the philosophers’ lesson', () => {
     for (const s of de.stops.slice(1, 6)) expect(s.board!.startsWith(`${s.figure} · `), s.board).toBe(true);
   });
 
-  it('stands the figures on each place, lights the places that are known, and aims the camera beyond them to leave room for the bubbles', () => {
+  it('plays on an empty stage: no stop shows the model or speaks of it, and each keeps its place for the builder', () => {
+    expect(philosophers.shows).toBe('stage');
+    for (const lang of ['de', 'en'] as const) {
+      const lesson = build(lang);
+      expect(lesson.stops.every(onStage)).toBe(true);
+      expect(lesson.stops.every((s) => !!decodeState(s.view).center)).toBe(true);
+      for (const s of lesson.stops) expect([s.title, s.task, s.board, s.expect, s.headline, s.talk].join(' '), s.title).not.toMatch(/Modell|model|3D|Karte|\bmap\b/i);
+      // the list says what to expect
+      expect(philosophers.summary[lang]).toMatch(lang === 'de' ? /leerer Bühne, ohne 3D-Modell/ : /empty stage, without the 3D model/);
+    }
+    // Athens is about its places: every stop shows the model
+    expect(athens.shows).toBeUndefined();
+    expect(buildExample(athens, 'de', { distance }).stops.some(onStage)).toBe(false);
+  });
+
+  it('keeps each stop’s place for the builder, and for showing it on the model: the pin where the figures would stand, a light on the places that are known, the camera aimed beyond them', () => {
     const lesson = build('en');
     const pins = lesson.stops.map((s) => decodeState(s.view).pin);
     expect(pins).toEqual([P.acropolis, P.agora, P.academy, P.metroon, P.lyceum, P.garden, P.agora]);

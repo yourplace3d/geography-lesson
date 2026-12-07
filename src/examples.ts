@@ -5,6 +5,8 @@
  * class would see it; "Change this lesson" puts it in the builder, where every part can be changed.
  *
  * All stops share one square, so the camera flies from site to site instead of loading a new model.
+ * An example whose scenes need no place plays on an empty stage instead (`shows`): then nothing of
+ * the place is loaded, and its stops' views are only where the builder opens it.
  * Every fact a stop states comes from a source, named at the end of its expected answer (which only
  * the teacher sees), so it can be checked before class.
  *
@@ -72,6 +74,8 @@ export interface ExampleLesson {
   center: Site;
   /** the side of the square (m) */
   size: number;
+  /** what the stops show in the model's place (none: the model). `stage`: an empty stage for their scenes */
+  shows?: 'stage';
   stops: ExampleStop[];
 }
 
@@ -323,8 +327,8 @@ const PHILOSOPHERS: ExampleLesson = {
   subject: 'eth',
   title: { de: 'Was ist ein gutes Leben? Philosophen in Athen', en: 'What is a good life? Philosophers in Athens' },
   summary: {
-    de: 'Fünf Denker an ihren Orten in Athen, als Comic auf dem 3D-Modell: Sokrates fragt nach, Platon erzählt von der Höhle, Diogenes braucht fast nichts, Aristoteles sucht die Mitte, Epikur lädt in seinen Garten. Sieben Stationen, am Ende ein eigenes Urteil im Heft.',
-    en: 'Five thinkers at their places in Athens, as a comic on the 3D model: Socrates keeps asking, Plato tells of the cave, Diogenes needs next to nothing, Aristotle looks for the middle, Epicurus invites into his garden. Seven stops, ending with a judgement of one’s own in the exercise book.',
+    de: 'Fünf Denker aus Athen, als Comic: Sokrates fragt nach, Platon erzählt von der Höhle, Diogenes braucht fast nichts, Aristoteles sucht die Mitte, Epikur lädt in seinen Garten. Sieben Stationen auf leerer Bühne, ohne 3D-Modell; am Ende ein eigenes Urteil im Heft.',
+    en: 'Five thinkers of Athens, as a comic: Socrates keeps asking, Plato tells of the cave, Diogenes needs next to nothing, Aristotle looks for the middle, Epicurus invites into his garden. Seven stops on an empty stage, without the 3D model, ending with a judgement of one’s own in the exercise book.',
   },
   basis: {
     de: 'Ethik, Gymnasium 5/6: Baden-Württemberg, 3.0.2.1 „Glückliches und gutes Leben“; Bayern, Ethik 5, Lernbereich 1 „Wahrnehmung und Bedürfnisse“. Operatoren nach den Prüfungsanforderungen der KMK für Ethik. Die Sprechblasen erzählen frei nach; jede Station nennt ihre Quellen.',
@@ -332,6 +336,8 @@ const PHILOSOPHERS: ExampleLesson = {
   },
   center: P.middle,
   size: 4000,
+  // the scenes are the lesson: the model of today's city adds nothing to them. Each stop keeps its place (below) for the builder
+  shows: 'stage',
   stops: [
     {
       title: { de: 'Die Stadt der Eule', en: 'The city of the owl' },
@@ -582,8 +588,8 @@ const PHILOSOPHERS: ExampleLesson = {
       },
       board: { de: '306 v. Chr. · Epikur: einfache Freuden, keine Angst – und vor allem Freunde', en: '306 BC · Epicurus: simple joys, no fear – and above all friends' },
       expect: {
-        de: 'Einig: Wenig genügt; Luxus und Reichtum machen nicht glücklich. Verschieden: Diogenes will von niemandem abhängen und lebt mitten auf dem Markt; Epikur zieht sich mit Freunden zurück und genießt das Einfache. Quellen: Epikur, Brief an Menoikeus 130–132; Hauptlehrsatz 27; Diogenes Laertios X 11 (Käse). Wo der Garten lag, weiß man nicht genau: an der Straße vom Dipylon-Tor zur Akademie (Cicero, De finibus V 1,3). Die Station zeigt diese Strecke, keinen Fundort.',
-        en: 'Agreed: little is enough; luxury and wealth do not make one happy. Different: Diogenes wants to depend on no one and lives in the middle of the market; Epicurus withdraws with friends and enjoys simple things. Sources: Epicurus, Letter to Menoeceus 130–132; Principal Doctrine 27; Diogenes Laertius X 11 (cheese). Where the Garden lay is not known exactly: on the road from the Dipylon gate to the Academy (Cicero, De finibus V 1,3). The stop shows that stretch, not a find spot.',
+        de: 'Einig: Wenig genügt; Luxus und Reichtum machen nicht glücklich. Verschieden: Diogenes will von niemandem abhängen und lebt mitten auf dem Markt; Epikur zieht sich mit Freunden zurück und genießt das Einfache. Quellen: Epikur, Brief an Menoikeus 130–132; Hauptlehrsatz 27; Diogenes Laertios X 11 (Käse). Wo der Garten lag, weiß man nicht genau: an der Straße vom Dipylon-Tor zur Akademie (Cicero, De finibus V 1,3).',
+        en: 'Agreed: little is enough; luxury and wealth do not make one happy. Different: Diogenes wants to depend on no one and lives in the middle of the market; Epicurus withdraws with friends and enjoys simple things. Sources: Epicurus, Letter to Menoeceus 130–132; Principal Doctrine 27; Diogenes Laertius X 11 (cheese). Where the Garden lay is not known exactly: on the road from the Dipylon gate to the Academy (Cicero, De finibus V 1,3).',
       },
       // from the south-east, along the road out of the gate towards the Academy
       camera: { at: beyond(P.garden, 135, 200), azimuth: 135, tilt: 58, zoom: 0.28 },
@@ -672,6 +678,7 @@ export function buildExample(example: ExampleLesson, lang: TemplateLang, opts: {
     if (s.focus) stop.focus = formatFocus({ lat: s.focus.at.lat, lon: s.focus.at.lon, radius: s.focus.radius });
     const talk = s.talk ? cleanTalk(s.talk[lang]) : '';
     if (talk) stop.talk = talk;
+    if (example.shows) stop.shows = example.shows;
     return stop;
   });
   return { title: example.title[lang].slice(0, TITLE_MAX), stops, subject: example.subject, lang };

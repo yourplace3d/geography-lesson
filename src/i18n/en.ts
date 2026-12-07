@@ -543,6 +543,11 @@ export const en = {
     'The figures stand where the stop’s pin is and say one line per press of Next. “Name: text” is a speech bubble, text in (brackets) a thought, a line without a name the narrator. Socrates, Plato, Aristotle, Diogenes, Epicurus and the owl have their own figures.',
   talkPreview: (n: number) => `Scene: ${n} ${n === 1 ? 'line' : 'lines'}`,
   talkStage: 'Scene',
+
+  // a stop on an empty stage: its scene without the model
+  stageLabel: 'Show an empty stage instead of the model',
+  stageNote: 'For a stop that is about its scene alone: the figures stand large on an empty stage, and nothing of the place is loaded. While the lesson plays, a tap on the stage goes on, like Next.',
+  stagePreview: 'On an empty stage, without the model',
 };
 
 export type Messages = typeof en;

@@ -533,4 +533,8 @@ export const es: Messages = {
     'Las figuras están donde está el alfiler de la parada y dicen una línea cada vez que se pulsa Siguiente. «Nombre: texto» es un bocadillo, un texto entre (paréntesis) un pensamiento, una línea sin nombre el narrador. Sócrates, Platón, Aristóteles, Diógenes, Epicuro y el búho tienen figura propia.',
   talkPreview: (n) => `Escena: ${n} ${n === 1 ? 'línea' : 'líneas'}`,
   talkStage: 'Escena',
+
+  stageLabel: 'Mostrar un escenario vacío en lugar del modelo',
+  stageNote: 'Para una parada en la que solo cuenta la escena: las figuras aparecen grandes en un escenario vacío y no se carga nada del lugar. Mientras se reproduce la clase, un toque en el escenario avanza, como Siguiente.',
+  stagePreview: 'En un escenario vacío, sin el modelo',
 };

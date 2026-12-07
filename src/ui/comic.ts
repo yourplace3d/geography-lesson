@@ -1,7 +1,8 @@
 /**
  * The stage of a stop's scene (comic/talk.ts): the figures stand on the model where the stop's pin
  * is and speak in bubbles, one line per press of Next. They are drawn over the model, always the
- * same size, like the pin: the model shows where it happened, the figures what was said.
+ * same size, like the pin: the model shows where it happened, the figures what was said. (Or they
+ * stand on an empty stage, where the scene is all there is to show: see the end of this note.)
  *
  * Like the spotlight, the stage waits for the stop's own place and for the camera to arrive. While
  * the camera flies to a stop whose scene has the owl (or on from one), the owl flies along.
@@ -11,6 +12,9 @@
  * out every line unseen: so the figures keep their place from the first line to the last. Where the
  * screen is too crowded for that (a tall card, the board picture open), it makes do with room for
  * the line that shows, and at last with the one bubble being read.
+ *
+ * A stop can show an empty stage instead of the model (a scene that needs no place): then the
+ * figures stand in the middle of what the lesson's card leaves free, larger, and are there at once.
  */
 
 import { makeProjector, type LngLat } from '../geo/projection';
@@ -27,15 +31,17 @@ export interface ComicHost {
   modelCentre(): LngLat | null;
   /** what lies over the model and the stage keeps clear of (the lesson's card, the credits), in client coordinates */
   avoid?(): DOMRect[];
+  /** the lesson's card while a lesson plays (null: none): an empty stage is the screen beside it */
+  card?(): DOMRect | null;
 }
 
 export interface Scene {
   lines: readonly TalkLine[];
   /** how many of the lines have come */
   shown: number;
-  /** the centre of the stop's square, and where in it the figures stand */
-  place: LngLat;
-  at: LngLat;
+  /** the centre of the stop's square, and where in it the figures stand; null: on an empty stage, without the model */
+  place: LngLat | null;
+  at: LngLat | null;
   /** the scene is being written: it shows as it stands, and nothing hops as it changes */
   quiet?: boolean;
 }
@@ -71,12 +77,23 @@ const EASE_MS = 110;
 const COVERED = 0.08;
 /** frames the fuller stage has to fit before the earlier bubble comes back, so it doesn't flicker as the model turns */
 const CALM_FRAMES = 15;
+/**
+ * How far down an empty stage the figures stand (their feet, as a share of its height); lower
+ * under a card that lies across the top, where the bubbles need the room between: a tall screen (a
+ * tablet standing up) has more of it than a phone.
+ */
+const FLOOR = 0.66;
+const FLOOR_UNDER_CARD = 0.72;
+const FLOOR_UNDER_CARD_SHORT = 0.8;
+const SHORT_SCREEN = 900;
 
 /** The same place, to the five decimals a stop's view keeps. */
 const samePlace = (a: LngLat | null, b: LngLat | null): boolean => !!a && !!b && Math.abs(a.lat - b.lat) < 1e-5 && Math.abs(a.lon - b.lon) < 1e-5;
 /** The same bubble: a script read again gives new lines with the same words. */
 const sameLine = (a: TalkLine | null | undefined, b: TalkLine | null | undefined): boolean => a === b || (!!a && !!b && a.text === b.text && a.kind === b.kind && a.art === b.art && a.name === b.name);
 const sameLines = (a: readonly TalkLine[], b: readonly TalkLine[]): boolean => a === b || (a.length === b.length && a.every((l, i) => sameLine(l, b[i])));
+/** The figures stand where they stood: on the same spot of the same model, or on an empty stage both times. */
+const sameSpot = (a: Scene, b: Scene): boolean => (!a.place && !b.place) || (samePlace(a.place, b.place) && samePlace(a.at, b.at));
 const hasOwl = (lines: readonly TalkLine[]): boolean => lines.some((l) => l.figure === 'owl');
 const clamp = (v: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
 const union = (a: Box | undefined, b: Box): Box => (a ? { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) } : b);
@@ -138,8 +155,10 @@ export class ComicController {
   set(scene: Scene | null): void {
     const before = this.scene;
     this.scene = scene && scene.lines.length ? scene : null;
+    // on an empty stage another stop's scene is another scene (while one is being written, it only changes)
+    const next = !!this.scene && !!before && !this.scene.place && !this.scene.quiet && !sameLines(before.lines, this.scene.lines);
     // another spot: the figures leave, and come when the camera has arrived there
-    if (!this.scene || !before || !samePlace(before.place, this.scene.place) || !samePlace(before.at, this.scene.at)) {
+    if (!this.scene || !before || next || !sameSpot(before, this.scene)) {
       this.owlBefore = !!before && hasOwl(before.lines);
       this.arrived = false;
       this.spot = null;
@@ -150,6 +169,9 @@ export class ComicController {
       this.draw(this.scene.shown, !this.scene.quiet);
     }
     this.host.root.hidden = !this.scene;
+    // an empty stage has the screen for itself: everything on it is larger
+    if (this.scene && !this.scene.place) this.host.root.dataset.plain = '1';
+    else delete this.host.root.dataset.plain;
   }
 
   /** For tests: who stands on the stage, what shows, and where (client coordinates). */
@@ -179,6 +201,8 @@ export class ComicController {
       current: this.drawn.current,
       // the screen is crowded: only the bubble being read shows
       tight: this.tight,
+      // on an empty stage, without the model
+      plain: !this.scene.place,
       // where the figures stand on screen, and where their spot on the model is
       x: shows ? Math.round(origin.left) : null,
       y: shows ? Math.round(origin.top) : null,
@@ -197,42 +221,44 @@ export class ComicController {
     const now = performance.now();
     const dt = this.lastFrame ? now - this.lastFrame : 0;
     this.lastFrame = now;
-    const centre = this.host.modelCentre();
-    const here = !!centre && samePlace(centre, scene.place);
-    // another model came while the figures stood there: they belong to their own place
-    if (this.arrived && !here) {
-      this.arrived = false;
-      this.spot = null;
-      this.clear();
-    }
     const root = this.host.root.getBoundingClientRect();
     const view = viewer.visibleBox();
     // the part of the screen the camera centres on, down to the lower edge: what lies over it is kept clear of below
     const box: Box = { ...view, bottom: root.bottom };
-    if (!this.arrived) {
-      if (centre && here && !viewer.moving) {
-        const [e, n] = makeProjector(centre).toLocal(scene.at.lon, scene.at.lat);
-        this.spot = { e, n };
-        this.arrived = true;
-        this.flyer.hidden = true;
-      } else {
-        // on the way in a lesson: the owl flies along, to a scene it has a part in or on from one
-        const flying = here && viewer.moving && !scene.quiet && (this.owlBefore || hasOwl(scene.lines));
-        this.flyer.hidden = !flying;
-        if (flying) {
-          const to = `translate(${Math.round((view.left + view.right) / 2 - root.left)}px, ${Math.round(view.top + (view.bottom - view.top) * 0.42 - root.top)}px)`;
-          if (to !== this.flown) this.flyer.style.transform = this.flown = to;
-        }
-        return;
+    if (scene.place && scene.at) {
+      const centre = this.host.modelCentre();
+      const here = !!centre && samePlace(centre, scene.place);
+      // another model came while the figures stood there: they belong to their own place
+      if (this.arrived && !here) {
+        this.arrived = false;
+        this.spot = null;
+        this.clear();
       }
-    }
-    if (!this.spot) return;
+      if (!this.arrived) {
+        if (centre && here && !viewer.moving) {
+          const [e, n] = makeProjector(centre).toLocal(scene.at.lon, scene.at.lat);
+          this.spot = { e, n };
+          this.arrived = true;
+          this.flyer.hidden = true;
+        } else {
+          // on the way in a lesson: the owl flies along, to a scene it has a part in or on from one
+          const flying = here && viewer.moving && !scene.quiet && (this.owlBefore || hasOwl(scene.lines));
+          this.flyer.hidden = !flying;
+          if (flying) {
+            const to = `translate(${Math.round((view.left + view.right) / 2 - root.left)}px, ${Math.round(view.top + (view.bottom - view.top) * 0.42 - root.top)}px)`;
+            if (to !== this.flown) this.flyer.style.transform = this.flown = to;
+          }
+          return;
+        }
+      }
+      if (!this.spot) return;
+    } else this.arrived = true; // an empty stage is there at once: there is no model to wait for
     // other sizes (the projector view came or went): the scene takes other room
     const width = this.slots.left.offsetWidth;
     if (this.rooms && width && width !== this.measuredAt) this.rooms = null;
     if (!this.rooms) this.rehearse(scene);
-    // a spot the camera has behind it: the figures stand in the lower middle of the view
-    const p = viewer.screenOf(this.spot.e, this.spot.n) ?? { x: (box.left + box.right) / 2, y: box.top + (box.bottom - box.top) * 0.6 };
+    // on the model: where the spot shows (one the camera has behind it: the lower middle of the view); on an empty stage: its middle
+    const p = (this.spot ? viewer.screenOf(this.spot.e, this.spot.n) : this.centreStage(view)) ?? { x: (box.left + box.right) / 2, y: box.top + (box.bottom - box.top) * 0.6 };
     const want = this.fit(p, box, scene);
     const target = { x: want.x - p.x, y: want.y - p.y };
     if (!this.shift || !dt || this.lessMotion?.matches) this.shift = target;
@@ -245,6 +271,29 @@ export class ComicController {
     const to = `translate(${Math.round(p.x + this.shift.x - root.left)}px, ${Math.round(p.y + this.shift.y - root.top)}px)`;
     if (to !== this.placed) this.stage.style.transform = this.placed = to;
     this.stage.hidden = false;
+  }
+
+  /**
+   * Where the figures stand on an empty stage: in the middle of what the lesson's card leaves free
+   * beside it, at a height that stays when the card grows or shrinks (so they don't move with it).
+   * What stands in the middle is the scene as a whole: one figure alone stands a little to the
+   * left, so that it and its bubble are in the middle together.
+   */
+  private centreStage(view: Box): Point {
+    let { left, right } = view;
+    let floor = FLOOR;
+    const reach = this.rooms?.all.reach;
+    const lean = reach ? (reach.left + reach.right) / 2 : 0;
+    const card = this.host.card?.();
+    if (card && card.width > 0 && card.height > 0) {
+      const half = (right - left) / 2;
+      // a card along the left or the right: the stage is the rest of the width
+      if (card.right - left < half) left = Math.max(left, card.right);
+      else if (right - card.left < half) right = Math.min(right, card.left);
+      // a card across the top (a phone, a tablet standing up): the stage is the lower part
+      else if (card.top - view.top < (view.bottom - view.top) * 0.25) floor = view.bottom - view.top < SHORT_SCREEN ? FLOOR_UNDER_CARD_SHORT : FLOOR_UNDER_CARD;
+    }
+    return { x: (left + right) / 2 - lean, y: view.top + (view.bottom - view.top) * floor };
   }
 
   /**

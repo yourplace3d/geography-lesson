@@ -1,7 +1,10 @@
 /**
- * End-to-end checks for a stop's scene (the comic), run by smoke.mjs, on the example lesson “What is
- * a good life? Philosophers in Athens”:
- * - it plays in one 4 km square of Athens, as an ethics lesson; the start screen lists it;
+ * End-to-end checks for a stop's scene (the comic) on the model, run by smoke.mjs, on the example
+ * lesson “What is a good life? Philosophers in Athens”. The example itself plays on an empty stage
+ * (stage-checks.mjs); here it is played on the model: by its own link, with what puts each stop on
+ * the stage taken off (which is what a lesson made before stages looks like, and what unticking
+ * “empty stage” at every stop gives).
+ * - it plays in one 4 km square of Athens, as an ethics lesson;
  * - a scene's figures stand on the model where the stop's pin is, and take the pin's place;
  * - after the opening each press of Next brings one line; the task comes when the scene is done;
  * - to the next stop the camera flies and the owl flies along; the figures come when it has arrived;
@@ -14,7 +17,22 @@
  * The map tiles here are a synthetic town near Stuttgart, so Athens has its real terrain and no buildings.
  */
 
+import { inflateRawSync } from 'node:zlib';
+
 const CENTRE = { lat: 37.982, lon: 23.726 };
+
+/**
+ * A lesson link's lesson with every stop on the model: the twelfth part of a stop, which says what
+ * it shows in the model's place, is cut off (src/lesson.ts). Written plain ("j…"), as a browser
+ * that can't deflate writes it.
+ */
+function onModel(hash) {
+  const code = new URLSearchParams(hash.replace(/^#/, '')).get('ls') ?? '';
+  const bytes = Buffer.from(code.slice(1), 'base64url');
+  const lesson = JSON.parse((code[0] === 'z' ? inflateRawSync(bytes) : bytes).toString('utf8'));
+  lesson.s = lesson.s.map((stop) => stop.slice(0, 11));
+  return `#ls=j${Buffer.from(JSON.stringify(lesson), 'utf8').toString('base64url')}&s=1`;
+}
 
 export async function comicChecks({ browser, base, routeAll, expect, watchConsole, shot }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
@@ -74,12 +92,15 @@ export async function comicChecks({ browser, base, routeAll, expect, watchConsol
   };
   const { playing, comic, arrived, staged, next, toStop, toLine, layout } = helpers(page);
 
-  // ---------------- the start screen lists it; it plays as an ethics lesson in one square of Athens
-  await page.goto(base);
-  await page.waitForSelector('#example-list .example-item');
-  expect(/What is a good life\? Philosophers in Athens/.test(await page.textContent('#example-list')), 'the start screen lists the philosophers’ lesson');
-  await page.click('#example-list .example-open[data-example="philosophers"]');
+  // ---------------- the example's own link, its stops on the model: an ethics lesson in one square of Athens
+  await page.goto(`${base}#ex=philosophers`);
   await page.waitForFunction(() => window.__yourPlace.lesson()?.playing?.index === 0, null, { timeout: 60000 });
+  const staged0 = await page.evaluate(() => ({ shows: window.__yourPlace.lesson().playing.shows, hash: location.hash }));
+  const model = onModel(staged0.hash);
+  await page.goto('about:blank');
+  await page.goto(`${base}${model}`);
+  await page.waitForFunction(() => window.__yourPlace?.lesson()?.playing?.index === 0, null, { timeout: 60000 });
+  expect(staged0.shows === 'stage' && (await playing()).shows === 'model' && (await page.evaluate(() => document.getElementById('app').dataset.shows)) === undefined, 'the example plays on an empty stage; its link without that part plays it on the model, as a lesson made before stages does');
   await arrived();
   const state = await page.evaluate(() => window.__yourPlace.state());
   expect(Math.abs(state.center.lat - CENTRE.lat) < 1e-5 && Math.abs(state.center.lon - CENTRE.lon) < 1e-5 && state.size === 4000, 'it shows a 4 × 4 km square of Athens: every philosopher’s place is in it');
@@ -339,7 +360,7 @@ export async function comicChecks({ browser, base, routeAll, expect, watchConsol
   const mp = await phone.newPage();
   watchConsole(mp, 'comic phone');
   const hm = helpers(mp);
-  await mp.goto(`${base}#ex=philosophers`);
+  await mp.goto(`${base}${model}`);
   await mp.waitForFunction(() => window.__yourPlace.lesson()?.playing?.index === 0, null, { timeout: 60000 });
   await hm.arrived();
   await mp.tap('#lesson-next');
@@ -363,7 +384,7 @@ export async function comicChecks({ browser, base, routeAll, expect, watchConsol
   const cp = await calm.newPage();
   watchConsole(cp, 'comic calm');
   const hc = helpers(cp);
-  await cp.goto(`${base}#ex=philosophers`);
+  await cp.goto(`${base}${model}`);
   await cp.waitForFunction(() => window.__yourPlace.lesson()?.playing?.index === 0, null, { timeout: 60000 });
   await hc.arrived();
   await hc.staged();

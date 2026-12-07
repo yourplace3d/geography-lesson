@@ -2,8 +2,8 @@
 
 **Geography lessons on a 3D model of any place. A teacher collects views of the model as stops, writes a
 task for each, and gives the class one link. Ready-made lessons adapt to the teacher's own place; two
-example lessons on Athens show what a finished lesson can be, one in history and one in ethics, told as a
-comic on the model. Free, no account, works on a tablet.**
+example lessons on Athens show what a finished lesson can be: one in history, on the model, and one in
+ethics, told as a comic on an empty stage, without the model. Free, no account, works on a tablet.**
 
 **[Open 3D Teaching →](https://yourplace3d.github.io/geography-lesson/)** · [The app](https://yourplace3d.github.io/geography-lesson/app/) · [How it works](https://yourplace3d.github.io/geography-lesson/about/) · [Changelog](CHANGELOG.md)
 
@@ -55,22 +55,26 @@ languages get the English ones.
 The second is **“What is a good life? Philosophers in Athens”** (“Was ist ein gutes Leben? Philosophen in
 Athen”, `app/#ex=philosophers`), ethics for ages 10–12, after Baden-Württemberg's 5/6 standard 3.0.2.1
 “Glückliches und gutes Leben” and Bavaria's Ethik 5 unit “Wahrnehmung und Bedürfnisse”, told as a comic (see
-Scenes). Its seven stops share one 4 × 4 km square: the owl of Athena on the Acropolis (the questions are
-2,400 years old); Socrates and the general Laches on the Agora (about 420 BC: what is courage?); Plato at the
-Academy (about 387 BC: the cave, in three pictures); Diogenes in his jar by the Metroon (about 350 BC: the
-child and the cup); Aristotle at the Lyceum (335 BC: the middle between too little and too much, on a
-balance); Epicurus' Garden (306 BC: bread, a pot of cheese, and friends); and the whole city for the class's
-own answer. Each of the five stops opens with its year, so the board picture becomes a timeline; the
+Scenes). It plays on an empty stage (see An empty stage): its scenes are the lesson, the model of today's
+city adds nothing to them, so no place is opened and nothing of one is loaded. Seven stops: the owl of
+Athena (the questions are 2,400 years old); Socrates and the general Laches on the Agora (about 420 BC: what
+is courage?); Plato at the Academy (about 387 BC: the cave, in three pictures); Diogenes in his jar by the
+Metroon (about 350 BC: the child and the cup); Aristotle at the Lyceum (335 BC: the middle between too little
+and too much, on a balance); Epicurus' Garden (306 BC: bread, a pot of cheese, and friends); and the owl
+again for the class's own answer. Each of the five stops opens with its year, so the board picture becomes a timeline; the
 operators climb from stating (I) to judging (III). What the figures say retells the sources freely; each
 expected answer names them (Plato's Laches, Apology and Republic; Diogenes Laertius; Aristotle's
-Nicomachean Ethics; Epicurus' Letter to Menoeceus and Principal Doctrines; Cicero, De finibus). Where the
-Garden lay is not known: its stop stands on the road from the Dipylon gate to the Academy, lights nothing,
-and says so.
+Nicomachean Ethics; Epicurus' Letter to Menoeceus and Principal Doctrines; Cicero, De finibus). Each stop
+keeps its place in one 4 × 4 km square of Athens, with the pin where its figures would stand: that is where
+“Change this lesson” opens the builder, and what the stop shows with “empty stage” unticked. Where the
+Garden lay is not known: its place is on the road from the Dipylon gate to the Academy, without a spotlight,
+and its expected answer says so.
 
 How such a lesson is made (from the curriculum and checked sources to the script, the figures, the cameras
 and the tests) and how it is shown to someone before it is published, as pictures to click through, is
 written down in `.claude/skills/comic-lesson/SKILL.md`; the tools for the pictures are in `tools/preview/`
-(`play.mjs` takes a picture of every press, `page.mjs` makes the page).
+(`play.mjs` takes a picture of every press, `page.mjs` makes the page). A lesson on an empty stage shows in
+those pictures as it does in the app: nothing has to stand in for the map.
 
 A stop on Public transport, Homes or Income shows its data only if the class loads the same data: the link
 never carries a file, and the builder says so when such a stop is added.
@@ -132,6 +136,25 @@ figures. On the way to a stop the owl flies along, if it has a part in the
 scene there or had one in the scene before. Going back shows a stop with its scene played; on to it
 again, the scene starts from its first line (so Back, then Next, plays it again). In the builder a stop's
 editor has the script as a text field, and the scene shows on the model as it is written.
+
+**An empty stage** (a stop's `shows: 'stage'`): a stop can show an empty stage instead of the model, for a
+scene that needs no place. The lesson's frame stays as it is (stops, a press per step, the opening, the
+task with its operator, the board picture, the projector view, the link and the file); only what stands in
+the model's place is different. The model is put away with all that belongs to it (its canvas, the panel,
+the map's buttons and credits, the notes about loading) and nothing is loaded for the stop: a lesson whose
+stops are all on the stage never opens a place, asks no map server for anything and needs no connection once
+the app is there. The figures stand in the middle of what the lesson's card leaves free, larger than on the
+model, in a pool of light (`.comic[data-plain]` in `src/styles.css`; the wall and the floor are the
+`--stage-…` colours); one figure alone stands a little to the left, so that it and its bubble are in the
+middle together; a picture's bubble stands beside the figure like a board, so the figures keep their place
+when a picture comes and goes. On to the next stop nothing flies: the next cast is simply there. A tap on
+the stage goes on, like Next. A lesson can mix both: the model is put away for a stop on the stage and is
+back for the next. The stop keeps its view: it is the place the builder opens (“Change this lesson” on a
+stage loads it then) and what the stop shows without the stage; its check and its spotlight are kept too,
+and wait until it shows the model again. In the builder the stop's editor has “Show an empty stage instead of
+the model”; ticked, the stage shows at once in the model's place, as the class will see it. In the link it
+is the twelfth part of a stop (`'stage'`), in the file the property `shows`; a link made before opens as
+before, and an older version of the app shows such a stop on the model.
 
 ## Counting
 
@@ -388,7 +411,7 @@ the picture shown, nothing else.
 
 `npm test` covers projection, terrain decoding/resampling, polygon clipping and ring assembly,
 OSM parsing (multipolygons, courtyards, building parts, clipping), the height rule, the sea fill,
-building-mesh winding and exaggeration, URL state, the pages, lessons (the link code, the file, damaged input), ready-made lessons (the place check, the stops made for a place), the example lessons (texts that fit, every site well inside its square, one square for all stops, the levels and openings, the sources, the satellite picture's tile, the link's length; the philosophers' scenes, cast and pictures, the same in both languages), scenes (the script: who speaks, thoughts, the narrator, picture panels, names in four languages, the limits; who stands on the stage after each line; the drawings), counting (new and returning visits, no counting on local addresses), routes (GPX and TCX parsing, distances, the stretch that fits
+building-mesh winding and exaggeration, URL state, the pages, lessons (the link code, the file, damaged input), ready-made lessons (the place check, the stops made for a place), the example lessons (texts that fit, every site well inside its square, one square for all stops, the levels and openings, the sources, the satellite picture's tile, the link's length; the philosophers' scenes, cast and pictures, the same in both languages, and that it plays on an empty stage without a word about the model), stops on an empty stage (through the link and the file, its place in the link, what else is kept), scenes (the script: who speaks, thoughts, the narrator, picture panels, names in four languages, the limits; who stands on the stage after each line; the drawings), counting (new and returning visits, no counting on local addresses), routes (GPX and TCX parsing, distances, the stretch that fits
 the model, hiding the ends, the replay clock, the share-link code), steepness (grades over a window,
 classes, bridges, climbs, height totals, the profile), and traffic counts (the request, parsing, the last
 24 hours, adding up both directions of a road, the chart's scale), and timetables (ZIP reading, CSV with
@@ -423,7 +446,12 @@ a year, the start of the archive, a month, the link, another size of square, rem
 doesn't answer, and a phone. The example lesson (Athens with its real terrain; the synthetic map has no
 buildings there): from the landing page and the start screen, its openings, operators and board parts, the
 camera flying to each site on the one model, the spotlights, the pin on the Pnyx, a message on the projector
-clear of the stop's text, the builder, and German. Scenes, on the philosophers' lesson
+clear of the stop's text, the builder, and German. Stops on an empty stage, on the philosophers' lesson
+(`e2e/stage-checks.mjs`): nothing asked of the map's servers through all seven stops, the model's parts away
+and the lesson's frame as ever, the figures larger and beside the card, a tap going on, pictures coming and
+going without the figures moving, the projector view and the crowded end of a stop, the builder (the place
+opened only then, the tick, the stage in the stop's editor), a lesson that mixes stage and model, the link,
+a phone, and less motion. Scenes on the model, on the same lesson played by its link with the stage taken off
 (`e2e/comic-checks.mjs`): the figures on their spot in place of the pin, a line per press and the task
 after the last, the owl flying along, thoughts, the narrator's box, the picture panels, the stage on
 screen and clear of the card (also on the projector and on a phone, where one bubble shows at a time), Back

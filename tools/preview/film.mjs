@@ -18,7 +18,8 @@
  * has to press for the viewer, and one that presses every two or three seconds is too fast to read.
  * So a film is the exception: play.mjs and page.mjs make pictures to click through, which is how the
  * lesson works. --card keeps the card beside the model instead of the projector view. Needs ffmpeg.
- * The buildings are not the app's own: see stage.mjs before showing a film to anyone.
+ * Where the model shows, the buildings are not the app's own: see stage.mjs before showing a film
+ * to anyone. A lesson on an empty stage (no model) needs neither --cache nor --buildings.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -29,7 +30,7 @@ import { arg, arrived, openStage } from './stage.mjs';
 
 const out = arg('out');
 if (!out) {
-  console.error('usage: node tools/preview/film.mjs --out <file.mp4> --cache <folder> [--open "#ex=philosophers"] [--buildings <file.geojson>] [--lang de] [--size 1280x720] [--fps 15] [--from 2] [--said 0] [--presses 5] [--hold 2.4] [--pace 0.45] [--card]');
+  console.error('usage: node tools/preview/film.mjs --out <file.mp4> [--cache <folder>] [--open "#ex=philosophers"] [--buildings <file.geojson>] [--lang de] [--size 1280x720] [--fps 15] [--from 2] [--said 0] [--presses 5] [--hold 2.4] [--pace 0.45] [--card]');
   process.exit(2);
 }
 const open = arg('open', '#ex=philosophers');

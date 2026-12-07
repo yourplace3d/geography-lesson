@@ -14,6 +14,9 @@
  * Terrain tiles are downloaded once into the cache folder (with curl). The satellite archive is
  * passed through with fetch: where Node needs a proxy to get out (cloud sessions), run with
  * NODE_USE_ENV_PROXY=1. The geocoder and the counter are not answered.
+ *
+ * A lesson whose stops all show an empty stage (no model) asks for none of this: its pictures are
+ * the app's own, with nothing standing in, and it needs no cache folder and no buildings file.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -57,15 +60,15 @@ function tileSource(file) {
 
 /**
  * Open the stage: a page in headless Chromium whose requests are answered as described above.
- * `dist` is the built site, `cache` a folder for terrain tiles, `buildings` a GeoJSON file or null.
+ * `dist` is the built site, `cache` a folder for terrain tiles (null: no terrain, for a lesson that
+ * shows no model), `buildings` a GeoJSON file or null.
  * Returns the page, the site's address (the app is at `${site}app/`) and `close()`.
  */
 export async function openStage({ dist = 'dist', buildings = null, cache, width = 1280, height = 800, scale = 1, lang = 'en' }) {
   const { chromium } = require('playwright');
   const root = resolve(dist);
   if (!existsSync(join(root, 'app', 'index.html'))) throw new Error(`${root} is not the built site: run "npm run build" first`);
-  if (!cache) throw new Error('give a folder for the terrain tiles (--cache)');
-  mkdirSync(cache, { recursive: true });
+  if (cache) mkdirSync(cache, { recursive: true });
   const tile = tileSource(buildings);
 
   const server = createServer((req, res) => {
@@ -93,6 +96,7 @@ export async function openStage({ dist = 'dist', buildings = null, cache, width 
   await context.route(/photon\.komoot\.io\/reverse/, (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: '{"type":"FeatureCollection","features":[]}' }));
   await context.route(/photon\.komoot\.io\/api|nominatim\.openstreetmap\.org|overpass|maps\.mail\.ru|supabase\.co/, (route) => route.fulfill({ status: 503, headers: CORS, body: 'not on the stage' }));
   await context.route(/elevation-tiles-prod\/terrarium\/(\d+)\/(\d+)\/(\d+)\.png/, (route) => {
+    if (!cache) return route.fulfill({ status: 502, body: 'no folder for terrain tiles (--cache)' });
     const m = /terrarium\/(\d+)\/(\d+)\/(\d+)\.png/.exec(route.request().url());
     const file = join(cache, `${m[1]}-${m[2]}-${m[3]}.png`);
     if (!existsSync(file)) {
@@ -158,8 +162,8 @@ export async function openStage({ dist = 'dist', buildings = null, cache, width 
   };
 }
 
-/** Wait until the model is ready and the camera has stopped. */
+/** Wait until the model is ready and the camera has stopped. A stop on an empty stage has no model to wait for. */
 export async function arrived(page, timeout = 180000) {
-  await page.waitForFunction(() => ['ready', 'error'].includes(window.__yourPlace?.stage) && !window.__yourPlace.moving(), null, { timeout, polling: 250 });
+  await page.waitForFunction(() => document.getElementById('app')?.dataset.shows === 'stage' || (['ready', 'error'].includes(window.__yourPlace?.stage) && !window.__yourPlace.moving()), null, { timeout, polling: 250 });
   await page.waitForTimeout(400);
 }

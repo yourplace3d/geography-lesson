@@ -1,7 +1,8 @@
 /**
  * A lesson: a title and a list of stops in order. A stop is a saved view of the model (the same
  * text a share link carries: place, size, layer, camera, pin, satellite picture) with a title and a
- * task for the class.
+ * task for the class. A stop can show an empty stage instead of the model, for a scene that needs
+ * no place: the lesson's frame stays the same (stops, presses, tasks, board picture).
  *
  * A lesson travels in a link, in the part after the "#", which browsers never send to a server:
  * `#ls=<code>&s=<stop>`. The code is the lesson as compact JSON, deflated where the browser can,
@@ -34,7 +35,16 @@ export interface Stop {
   focus?: string;
   /** the stop's scene: figures speak in bubbles, one line per press (a script, see comic/talk.ts) */
   talk?: string;
+  /**
+   * What the stop shows in the model's place (none: the model, as its view says). `stage`: an empty
+   * stage for its scene; the model is put away, and nothing of the place is loaded for the stop.
+   * The stop keeps its view: it is the place the builder opens, and what shows if this is taken off.
+   */
+  shows?: 'stage';
 }
+
+/** The stop shows an empty stage instead of the model: its pin, check and spotlight have nothing to stand on. */
+export const onStage = (s: Stop | null | undefined): boolean => s?.shows === 'stage';
 
 /** The stop opens with a big number or year and a sentence: its task waits for the next press. */
 export const hasOpening = (s: Stop): boolean => !!(s.figure || s.headline);
@@ -151,10 +161,10 @@ const text = (v: unknown, max: number): string =>
 /** A stop from anything read from a link or a file, or null if its view isn't one. */
 function cleanStop(raw: unknown): Stop | null {
   const o = raw as Stop;
-  const [title, task, view, check, op, board, expect, figure, headline, focus, talk] = Array.isArray(raw)
+  const [title, task, view, check, op, board, expect, figure, headline, focus, talk, shows] = Array.isArray(raw)
     ? raw
     : raw && typeof raw === 'object'
-      ? [o.title, o.task, o.view, o.check, o.op, o.board, o.expect, o.figure, o.headline, o.focus, o.talk]
+      ? [o.title, o.task, o.view, o.check, o.op, o.board, o.expect, o.figure, o.headline, o.focus, o.talk, o.shows]
       : [];
   if (typeof view !== 'string' || view.length > VIEW_MAX || !decodeState(view).center) return null;
   const stop: Stop = { title: text(title, TITLE_MAX), task: text(task, TASK_MAX), view };
@@ -175,12 +185,13 @@ function cleanStop(raw: unknown): Stop | null {
   if (spot) stop.focus = formatFocus(spot);
   const script = cleanTalk(talk);
   if (script) stop.talk = script;
+  if (shows === 'stage') stop.shows = 'stage';
   return stop;
 }
 
 /** A stop as a link carries it: an array by position, without the empty parts at the end. */
 function packStop(s: Stop): string[] {
-  const a = [s.title, s.task, s.view, s.check ?? '', s.op ?? '', s.board ?? '', s.expect ?? '', s.figure ?? '', s.headline ?? '', s.focus ?? '', s.talk ?? ''];
+  const a = [s.title, s.task, s.view, s.check ?? '', s.op ?? '', s.board ?? '', s.expect ?? '', s.figure ?? '', s.headline ?? '', s.focus ?? '', s.talk ?? '', s.shows ?? ''];
   while (a.length > 3 && !a[a.length - 1]) a.pop();
   return a;
 }

@@ -7,7 +7,7 @@ import { loadHeightGrid } from './geo/terrain';
 import { CityModel } from './scene/cityModel';
 import { BUILDING_COLOURS, HEIGHT_RAMP } from './scene/buildingsMesh';
 import { isWebGL2Available, Viewer } from './scene/viewer';
-import { parseFocus, readLessonHash } from './lesson';
+import { onStage, parseFocus, readLessonHash } from './lesson';
 import { LessonController } from './ui/lesson';
 import { ReadyLessons, readTemplateHash } from './ui/ready';
 import { ExampleLessons } from './ui/example';
@@ -234,6 +234,8 @@ const comic = new ComicController({
   modelCentre: () => (model ? modelCentre : null),
   // what lies over the model: the bubbles keep clear of the credits and, while a lesson plays, of its card and board picture
   avoid: () => [document.querySelector<HTMLElement>('.attribution'), ...(app.dataset.lesson === 'play' ? [$('lesson-bar'), $('lesson-board')] : [])].flatMap((e) => (e ? [e.getBoundingClientRect()] : [])),
+  // an empty stage is what the lesson's card leaves free beside it
+  card: () => (app.dataset.lesson === 'play' ? $('lesson-bar').getBoundingClientRect() : null),
 });
 const lesson = new LessonController({
   view: () => {
@@ -283,11 +285,14 @@ const lesson = new LessonController({
   spotlight: (focus, view) => spotlight.set(focus, view ? decodeState(view).center : null),
   pinOrCentre: () => state.pin ?? state.center,
   scene: (scene, stop) => {
-    const view = scene && stop ? decodeState(stop.view) : null;
+    // on an empty stage the figures need no place: they stand in the middle of the screen
+    const plain = onStage(stop);
+    const view = scene && stop && !plain ? decodeState(stop.view) : null;
     const place = view?.center ?? null;
-    // the figures stand where the stop's pin is; without one at its spotlight, else in the middle of the square
-    const spot = stop ? parseFocus(stop.focus) : null;
-    comic.set(scene && view && place ? { ...scene, place, at: view.pin ?? (spot ? { lat: spot.lat, lon: spot.lon } : place) } : null);
+    // on the model they stand where the stop's pin is; without one at its spotlight, else in the middle of the square
+    const spot = stop && !plain ? parseFocus(stop.focus) : null;
+    const at = view && place ? (view.pin ?? (spot ? { lat: spot.lat, lon: spot.lon } : place)) : null;
+    comic.set(scene && (plain || place) ? { ...scene, place, at } : null);
     // while the lesson plays they take the pin's place, unless the pin is the class's answer
     const hide = !!scene && !!place && !scene.quiet && !stop?.check;
     if (hide === figuresOnPin) return;
@@ -297,6 +302,18 @@ const lesson = new LessonController({
       viewer.requestRender();
     }
   },
+  shows: (what) => {
+    if ((app.dataset.shows ?? 'model') === what) return;
+    // the model is put away, not removed: the next stop may show it again
+    if (what === 'stage') app.dataset.shows = 'stage';
+    else delete app.dataset.shows;
+    updateInsets();
+    viewer.requestRender();
+  },
+});
+// an empty stage has nothing to turn and no pin to place: a tap on it goes on, like Next
+$('stage').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget && app.dataset.shows === 'stage') lesson.advance();
 });
 /** How far the camera stands to show a whole square of this size, on this screen. */
 const squareDistance = (size: number): number => (viewer.defaultCamera().distance * size) / (model?.sizeM ?? state.size);
@@ -373,7 +390,9 @@ const updateInsets = () => {
     return;
   }
   const visible = wide.matches && app.dataset.mode === 'model';
-  viewer.setInsets(visible ? $('sheet').getBoundingClientRect().right + 8 : 0);
+  // the panel is away while a lesson plays on an empty stage
+  const panel = $('sheet').getBoundingClientRect();
+  viewer.setInsets(visible && panel.width ? panel.right + 8 : 0);
 };
 new ResizeObserver(updateInsets).observe($('sheet'));
 new ResizeObserver(updateInsets).observe($('lesson-bar'));

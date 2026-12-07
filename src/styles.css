@@ -21,6 +21,10 @@
   --sheet-head: 64px;
   /* what the model outside a stop's spotlight fades to: a shade darker than the page, so the lit part stands out */
   --spot: #c2bcb0;
+  /* an empty stage (a stop's scene without the model): its wall, its floor and the light the figures stand in */
+  --stage-wall: #f4efe6;
+  --stage-floor: #dbd1bf;
+  --stage-light: rgb(255 253 247 / 0.95);
   color-scheme: light;
 }
 
@@ -42,6 +46,9 @@
     --warn: #f0a467;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.4);
     --spot: #2c2a26;
+    --stage-wall: #3b3732;
+    --stage-floor: #1e1c19;
+    --stage-light: rgb(255 240 212 / 0.16);
     color-scheme: dark;
   }
 }
@@ -63,6 +70,9 @@
   --warn: #f0a467;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.4);
   --spot: #2c2a26;
+  --stage-wall: #3b3732;
+  --stage-floor: #1e1c19;
+  --stage-light: rgb(255 240 212 / 0.16);
   color-scheme: dark;
 }
 
@@ -2311,6 +2321,45 @@ a.fab {
   }
 }
 
+/*
+ * A stop on an empty stage: its scene without the model. The model is put away (not removed: the
+ * next stop may show it again) with all that belongs to it: its buttons, its credits, the notes
+ * about loading it. The lesson's card, board picture and projector view stay as they are.
+ */
+.app[data-shows='stage'] .stage canvas {
+  visibility: hidden;
+}
+
+.app[data-shows='stage'] .stage {
+  background: linear-gradient(to bottom, var(--stage-wall) 0%, var(--stage-wall) 38%, var(--stage-floor) 100%);
+}
+
+.app[data-shows='stage'] .fabs,
+.app[data-shows='stage'] .attribution,
+.app[data-shows='stage'] .status,
+.app[data-shows='stage'] .notice,
+.app[data-shows='stage'] .mouse-hint:not([hidden]),
+.app[data-lesson='play'][data-shows='stage'] .sheet {
+  display: none;
+}
+
+/* while a lesson plays, a tap on the empty stage goes on, like Next */
+.app[data-lesson='play'][data-shows='stage'] .stage {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* no panel beside the card: it stands at the edge of the screen */
+@media (min-width: 880px) {
+  .app[data-lesson='play'][data-shows='stage']:not([data-projector='on']) .topbar {
+    left: var(--gutter);
+    width: 400px;
+  }
+}
+
 /* the app's start screen: open a lesson, and the ready-made lessons */
 .welcome-actions {
   display: flex;
@@ -2571,8 +2620,24 @@ a.fab {
   line-height: 1.45;
 }
 
-.lesson-talk-edit .lesson-op-source {
+.lesson-talk-edit .lesson-op-source,
+.lesson-stage-edit .lesson-op-source {
   margin-top: 0;
+}
+
+/* a stop on an empty stage instead of the model */
+.lesson-stage-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.lesson-stage-check input {
+  margin: 3px 0 0;
+  flex: none;
 }
 
 .lesson-edit-op,
@@ -3158,11 +3223,85 @@ a.fab {
   --art-w: clamp(300px, 31vw, 580px);
 }
 
+/* on an empty stage (a stop that shows no model) the figures have the screen for themselves: everything is larger */
+.comic[data-plain] {
+  --fig-h: clamp(110px, min(26vh, 20vw), 260px);
+  --bubble-w: clamp(200px, 26vw, 350px);
+  --bubble-font: 17px;
+  --name-font: 13px;
+  --art-w: clamp(260px, 30vw, 400px);
+}
+
+/* beside the lesson's card (or the builder's panel) on a wide screen: the figures and both bubbles fit the rest of the width */
+@media (min-width: 880px) {
+  .comic[data-plain] {
+    --stage-free: calc(100vw - 440px);
+    --fig-h: clamp(110px, min(26vh, var(--stage-free) * 0.24), 260px);
+    --bubble-w: clamp(190px, calc((var(--stage-free) - var(--fig-h) * 1.28 - 30px) / 2), 350px);
+    --art-w: clamp(230px, var(--bubble-w), 400px);
+  }
+}
+
+.app[data-projector='on'] .comic[data-plain] {
+  --fig-h: clamp(110px, min(31vh, 22vw), 360px);
+  --bubble-w: clamp(260px, 30vw, 600px);
+  --bubble-font: clamp(19px, 2vw, 38px);
+  --name-font: clamp(14px, 1.25vw, 23px);
+  --art-w: clamp(320px, 35vw, 660px);
+}
+
+/*
+ * A picture's bubble stands beside the figure like a board, its middle about level with the figure's
+ * (on the model it ends at the knees, to hide less of the place): so the figures need not step
+ * aside when a picture comes. Under it the narrator's box would lie: with one, it stands higher.
+ */
+@media (min-width: 641px) {
+  .comic[data-plain] .comic-stage:not(:has(> .comic-caption:not([hidden]))) .comic-bubble.has-art {
+    bottom: calc(var(--fig-h) * -0.28);
+  }
+
+  .comic[data-plain] .comic-stage:not(:has(> .comic-caption:not([hidden]))) .comic-bubble.has-art::after {
+    bottom: calc(var(--fig-h) * 0.88 + 13px);
+  }
+}
+
+/* they stand in a pool of light, and throw a shadow on the floor */
+.comic[data-plain] .comic-stage::before,
+.comic[data-plain] .comic-stage::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+
+.comic[data-plain] .comic-stage::before {
+  width: calc(var(--fig-h) * 5.6);
+  height: calc(var(--fig-h) * 1.5);
+  background: radial-gradient(closest-side, var(--stage-light) 0%, var(--stage-light) 30%, transparent 100%);
+}
+
+.comic[data-plain] .comic-stage::after {
+  width: calc(var(--half) * 2 + var(--fig-h) * 0.45);
+  height: calc(var(--fig-h) * 0.12);
+  background: radial-gradient(closest-side, rgb(59 42 35 / 0.26), transparent);
+}
+
 /* a narrow screen: the line being read stands above the figures; earlier ones make room */
 @media (max-width: 640px) {
   .comic {
     --fig-h: clamp(92px, 15vh, 132px);
     --bubble-w: min(84vw, 330px);
+    --art-w: min(84vw, 330px);
+  }
+
+  /* an empty stage gives a narrow screen no more room than the model did: the same sizes */
+  .comic[data-plain] {
+    --fig-h: clamp(92px, 15vh, 132px);
+    --bubble-w: min(84vw, 330px);
+    --bubble-font: 16px;
     --art-w: min(84vw, 330px);
   }
 

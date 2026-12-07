@@ -27,6 +27,7 @@ import { landingChecks } from './landing-checks.mjs';
 import { readyChecks } from './ready-checks.mjs';
 import { exampleChecks } from './example-checks.mjs';
 import { comicChecks } from './comic-checks.mjs';
+import { stageChecks } from './stage-checks.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -747,6 +748,7 @@ try {
   await readyChecks({ browser, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await exampleChecks({ browser, site, base, routeAll, expect, watchConsole, waitStage, settle, shot });
   await comicChecks({ browser, site, base, routeAll, expect, watchConsole, waitStage, settle, shot });
+  await stageChecks({ browser, site, base, routeAll, expect, watchConsole, waitStage, settle, shot });
 
   // ---------------- dark mode, reduced motion
   const dark = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });

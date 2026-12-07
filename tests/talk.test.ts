@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { artMarkup } from '../src/comic/art';
 import { figureMarkup } from '../src/comic/figures';
 import { ARTS, castOf, cleanTalk, figureFor, FIGURES, parseTalk, plainName, stageAt, TALK_LINE_MAX, TALK_LINES, TALK_MAX } from '../src/comic/talk';
-import { cleanLesson, lessonFile, packLesson, parseLessonFile, unpackLesson, type Lesson } from '../src/lesson';
+import { cleanLesson, lessonFile, onStage, packLesson, parseLessonFile, unpackLesson, type Lesson } from '../src/lesson';
 
 const script = ['Auf dem Markt von Athen.', 'Sokrates: Sag mir: Was ist Mut?', 'Laches: (Hm …)', '', 'Platon: [[cave-shadows]] Stellt euch eine Höhle vor.', '  Sokrates:   Und dann?  '].join('\n');
 
@@ -165,5 +165,51 @@ describe('a lesson with a scene', () => {
     expect(l?.stops[0]).toEqual({ title: 'a', task: 'b', view: v, talk });
     expect(l?.stops[1]).toEqual({ title: 'c', task: 'd', view: v });
     expect(l?.stops[2]).toEqual({ title: 'e', task: 'f', view: v });
+  });
+});
+
+describe('a stop on an empty stage', () => {
+  const v = 'lat=37.98200&lon=23.72600&km=4&ex=1.5&pin=37.97500,23.72250';
+  const talk = 'Sokrates: Was ist Mut?\nLaches: (Hm …)';
+  const staged: Lesson = {
+    title: 'Philosophen',
+    subject: 'eth',
+    lang: 'de',
+    stops: [
+      { title: 'Auf der Bühne', task: 'Erkläre.', view: v, talk, shows: 'stage' },
+      { title: 'Auf dem Modell', task: 'Beschreibe.', view: v, talk },
+      { title: 'Bühne, mit Aufgabe für die Nadel', task: 'Zeige.', view: v, check: 'h', focus: '37.97500,23.72250,250', shows: 'stage' },
+    ],
+  };
+
+  it('is kept through the link and the file, with its view: the place the builder opens', async () => {
+    expect(await unpackLesson(await packLesson(staged))).toEqual(staged);
+    expect(parseLessonFile(lessonFile(staged))).toEqual(staged);
+    expect(lessonFile(staged)).toContain('"shows": "stage"');
+    expect(staged.stops.map(onStage)).toEqual([true, false, true]);
+    expect([onStage(null), onStage(undefined)]).toEqual([false, false]);
+  });
+
+  it('is the twelfth part of a stop in the link, so links made before still open (on the model); anything else there is no stage', () => {
+    const l = cleanLesson({
+      s: [
+        ['a', 'b', v, '', '', '', '', '', '', '', talk, 'stage'],
+        ['c', 'd', v, '', '', '', '', '', '', '', talk],
+        ['e', 'f', v, '', '', '', '', '', '', '', '', 'model'],
+        ['g', 'h', v, '', '', '', '', '', '', '', '', true],
+      ],
+    });
+    expect(l?.stops).toEqual([
+      { title: 'a', task: 'b', view: v, talk, shows: 'stage' },
+      { title: 'c', task: 'd', view: v, talk },
+      { title: 'e', task: 'f', view: v },
+      { title: 'g', task: 'h', view: v },
+    ]);
+    // a stop on a stage needs its view all the same
+    expect(cleanLesson({ s: [['a', 'b', '', '', '', '', '', '', '', '', talk, 'stage']] })).toBeNull();
+  });
+
+  it('keeps a check and a spotlight it has no model for, until the stop shows the model again', () => {
+    expect(cleanLesson(staged)?.stops[2]).toEqual(staged.stops[2]);
   });
 });

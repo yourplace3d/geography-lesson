@@ -533,4 +533,8 @@ export const de: Messages = {
     'Die Figuren stehen dort, wo die Nadel der Station ist, und sprechen bei jedem Weiter eine Zeile. „Name: Text“ ist eine Sprechblase, Text in (Klammern) ein Gedanke, eine Zeile ohne Namen der Erzähler. Sokrates, Platon, Aristoteles, Diogenes, Epikur und die Eule haben eigene Figuren.',
   talkPreview: (n) => `Szene: ${n} ${n === 1 ? 'Zeile' : 'Zeilen'}`,
   talkStage: 'Szene',
+
+  stageLabel: 'Leere Bühne statt des Modells zeigen',
+  stageNote: 'Für eine Station, bei der es nur auf die Szene ankommt: Die Figuren stehen groß auf einer leeren Bühne, vom Ort wird nichts geladen. Während die Stunde läuft, geht es auch mit einem Tipp auf die Bühne weiter.',
+  stagePreview: 'Auf leerer Bühne, ohne Modell',
 };

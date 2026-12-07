@@ -533,4 +533,8 @@ export const pt: Messages = {
     'As figuras ficam onde está o alfinete da parada e dizem uma linha a cada Avançar. “Nome: texto” é um balão de fala, um texto entre (parênteses) um pensamento, uma linha sem nome o narrador. Sócrates, Platão, Aristóteles, Diógenes, Epicuro e a coruja têm figura própria.',
   talkPreview: (n) => `Cena: ${n} ${n === 1 ? 'linha' : 'linhas'}`,
   talkStage: 'Cena',
+
+  stageLabel: 'Mostrar um palco vazio em vez do modelo',
+  stageNote: 'Para uma parada em que só a cena importa: as figuras aparecem grandes num palco vazio e nada do lugar é carregado. Enquanto a aula roda, um toque no palco avança, como Avançar.',
+  stagePreview: 'Num palco vazio, sem o modelo',
 };

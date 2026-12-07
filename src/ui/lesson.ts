@@ -10,7 +10,7 @@ import { lang, length, MESSAGES, t, type Lang } from '../i18n';
 import { hintOf, judges, LEVEL_MARK, levelOf, operatorById, operatorsFor, SPANS, SUBJECTS, type Operator, type Subject } from '../operators';
 import { count } from '../count';
 import { formatCheck, judge, parseCheck, withoutPin, type Check, type PinAnswer } from '../lesson';
-import { BOARD_MAX, boardAt, EXPECT_MAX, FIGURE_MAX, FOCUS_RADII, formatFocus, hasOpening, HEADLINE_MAX, lessonSubject, levelPath, parseFocus, withoutExpected, type Focus } from '../lesson';
+import { BOARD_MAX, boardAt, EXPECT_MAX, FIGURE_MAX, FOCUS_RADII, formatFocus, hasOpening, HEADLINE_MAX, lessonSubject, levelPath, onStage, parseFocus, withoutExpected, type Focus } from '../lesson';
 import { decodeState, samePlace } from '../state';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
 import { parseTalk, TALK_MAX, type TalkLine } from '../comic/talk';
@@ -45,6 +45,8 @@ export interface LessonHost {
    * `quiet` while the scene is being written: it shows whole, and nothing hops as it changes.
    */
   scene(scene: { lines: readonly TalkLine[]; shown: number; quiet: boolean } | null, stop: Stop | null): void;
+  /** what stands in the model's place: the model itself, or an empty stage (the model is put away, and nothing is loaded) */
+  shows(what: 'model' | 'stage'): void;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -92,7 +94,7 @@ export class LessonController {
   }
 
   debugInfo(): unknown {
-    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, projector: this.big, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title, phase: this.phase(), said: this.said.get(this.play.index) ?? 0, lines: this.linesOf(this.play.lesson.stops[this.play.index]).length } : null };
+    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, projector: this.big, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title, phase: this.phase(), said: this.said.get(this.play.index) ?? 0, lines: this.linesOf(this.play.lesson.stops[this.play.index]).length, shows: onStage(this.play.lesson.stops[this.play.index]) ? 'stage' : 'model' } : null };
   }
 
   /** Open the lesson a link names (the part after "#"). False if the link isn't a lesson's. */
@@ -193,7 +195,8 @@ export class LessonController {
     if (moved) this.showExpect(false);
     // on the projector the board picture shows only when needed: folded at a new stop, open when a part comes
     if (moved && this.big) this.boardOpen = false;
-    const check = parseCheck(stop.check);
+    // an empty stage has no pin to answer with
+    const check = onStage(stop) ? null : parseCheck(stop.check);
     $('lesson-check').hidden = !check;
     if (check) $('lesson-check-hint').textContent = check.kind === 'high' ? t.checkHintHigh : check.kind === 'low' ? t.checkHintLow : t.checkHintSpot;
     if (moved) this.result('');
@@ -201,9 +204,16 @@ export class LessonController {
     this.renderPhase();
     const hash = `#${lessonHash(p.code, i)}`;
     if (hash !== location.hash) history.replaceState(null, '', hash);
-    if (moved) this.host.show(stop.view);
+    // a stop on an empty stage shows no place: nothing is loaded for it
+    if (moved && !onStage(stop)) this.host.show(stop.view);
+    this.syncShows();
     this.syncSpotlight();
     this.syncScene();
+  }
+
+  /** What Next does, for a tap on an empty stage: the next line, the task, the board part, the next stop. */
+  advance(): void {
+    if (this.play) this.forward();
   }
 
   /** Leave the player. The lesson played becomes the one being built, so it can be changed. */
@@ -212,6 +222,7 @@ export class LessonController {
     if (!p) return;
     const same = JSON.stringify(p.lesson) === JSON.stringify(this.draft);
     if (!same && this.draft.stops.length && !window.confirm(t.lessonReplace)) return;
+    const last = p.lesson.stops[p.index];
     this.play = null;
     $('lesson-bar').hidden = true;
     this.setProjector(false);
@@ -220,6 +231,8 @@ export class LessonController {
     this.saveDraft();
     this.host.playing(false);
     this.render();
+    // an empty stage loaded nothing, and the builder works on a place: the stop's own
+    if (onStage(last)) this.host.show(last.view);
   }
 
   /** The stop opens with a big number and a sentence, and its task hasn't come yet. */
@@ -356,7 +369,7 @@ export class LessonController {
   /** The class asks whether the pin is on the answer. */
   private checkAnswer(): void {
     const p = this.play;
-    const check = p ? parseCheck(p.lesson.stops[p.index].check) : null;
+    const check = p && !onStage(p.lesson.stops[p.index]) ? parseCheck(p.lesson.stops[p.index].check) : null;
     if (!check) return;
     if (!this.host.pin()) {
       this.result(t.checkNoPin);
@@ -462,6 +475,7 @@ export class LessonController {
       if (!out.headline?.trim()) delete out.headline;
       if (!out.focus) delete out.focus;
       if (!out.talk?.trim()) delete out.talk;
+      if (!out.shows) delete out.shows;
       return out;
     };
     this.draft = { ...this.draft, stops: this.draft.stops.map((s, i) => (i === index ? merge(s) : s)) };
@@ -575,20 +589,32 @@ export class LessonController {
     const levels = $('lesson-levels');
     levels.hidden = !path.length;
     levels.textContent = path.length ? [t.lessonLevels(path.map((l) => LEVEL_MARK[l]).join(' → ')), path.some(judges) ? '' : t.lessonNoLevel3].filter(Boolean).join(' ') : '';
+    this.syncShows();
     this.syncSpotlight();
     this.syncScene();
   }
 
-  /** The spotlight of the stop playing, or of the stop whose editor is open; none otherwise. */
+  /** The stop playing, or the stop whose editor is open; none otherwise. */
+  private stopShown(): Stop | null {
+    const p = this.play;
+    return (p ? p.lesson.stops[p.index] : this.editing !== null ? this.draft.stops[this.editing] : null) ?? null;
+  }
+
+  /** An empty stage in the model's place while a stop that shows one plays, or while its editor is open. */
+  private syncShows(): void {
+    this.host.shows(onStage(this.stopShown()) ? 'stage' : 'model');
+  }
+
+  /** The spotlight of the stop playing, or of the stop whose editor is open; none otherwise, and none on an empty stage. */
   private syncSpotlight(): void {
-    const stop = this.play ? this.play.lesson.stops[this.play.index] : this.editing !== null ? this.draft.stops[this.editing] : null;
-    this.host.spotlight(stop ? parseFocus(stop.focus) : null, stop?.view ?? null);
+    const stop = this.stopShown();
+    this.host.spotlight(stop && !onStage(stop) ? parseFocus(stop.focus) : null, stop?.view ?? null);
   }
 
   /** The scene of the stop playing, as far as it has come; or the whole scene of the stop whose editor is open. */
   private syncScene(): void {
     const p = this.play;
-    const stop = p ? p.lesson.stops[p.index] : this.editing !== null ? this.draft.stops[this.editing] : null;
+    const stop = this.stopShown();
     const lines = this.linesOf(stop);
     if (!stop || !lines.length) this.host.scene(null, null);
     else this.host.scene({ lines, shown: p ? (this.said.get(p.index) ?? 0) : lines.length, quiet: !p }, stop);
@@ -624,6 +650,8 @@ export class LessonController {
         tool('lesson-del', '✕', t.lessonRemoveStop, () => this.remove(i)),
       ),
     );
+    // on an empty stage there is no pin: the stop's check and spotlight wait until it shows the model again
+    const stage = onStage(stop);
     const check = parseCheck(stop.check);
     const op = operatorById(stop.op);
     const subject = lessonSubject(this.draft);
@@ -635,11 +663,12 @@ export class LessonController {
       }
       if (hasOpening(stop)) li.append(el('p', { class: 'lesson-opening-preview' }, ...(stop.figure ? [el('strong', {}, stop.figure), ' '] : []), stop.headline ?? ''));
       if (stop.task) li.append(el('p', { class: 'lesson-task-preview' }, stop.task));
-      if (check) li.append(el('p', { class: 'lesson-check-preview' }, `✓ ${this.checkLabel(check)}`));
+      if (check && !stage) li.append(el('p', { class: 'lesson-check-preview' }, `✓ ${this.checkLabel(check)}`));
       const spot = parseFocus(stop.focus);
-      if (spot) li.append(el('p', { class: 'lesson-check-preview lesson-focus-preview' }, `◎ ${t.focusPreview(length(spot.radius))}`));
+      if (spot && !stage) li.append(el('p', { class: 'lesson-check-preview lesson-focus-preview' }, `◎ ${t.focusPreview(length(spot.radius))}`));
       const lines = this.linesOf(stop).length;
       if (lines) li.append(el('p', { class: 'lesson-check-preview lesson-talk-preview' }, `❝ ${t.talkPreview(lines)}`));
+      if (stage) li.append(el('p', { class: 'lesson-check-preview lesson-stage-preview' }, `▭ ${t.stagePreview}`));
       return li;
     }
     const title = el('input', { type: 'text', class: 'lesson-edit-title', maxLength: TITLE_MAX, value: stop.title, placeholder: t.lessonStopTitle });
@@ -730,7 +759,16 @@ export class LessonController {
       this.syncScene();
     });
     const scene = el('div', { class: 'lesson-field lesson-talk-edit' }, el('span', {}, t.talkLabel), talk, el('p', { class: 'lesson-op-source' }, t.talkNote));
-    li.append(el('div', { class: 'lesson-editor' }, title, opening, scene, opRow, opSource, task, checkRow, spotRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
+    // an empty stage in the model's place: it shows at once, as the class will see it
+    const plain = el('input', { type: 'checkbox', class: 'lesson-edit-stage', checked: stage });
+    plain.addEventListener('change', () => {
+      this.update(i, { shows: plain.checked ? 'stage' : undefined });
+      $('lesson-stops').querySelector<HTMLInputElement>('.lesson-edit-stage')?.focus();
+    });
+    const plainRow = el('div', { class: 'lesson-field lesson-stage-edit' }, el('label', { class: 'lesson-stage-check' }, plain, ' ', el('span', {}, t.stageLabel)), el('p', { class: 'lesson-op-source' }, t.stageNote));
+    // what needs the model (a view to take, a pin to check, a spot to light) is put away with it
+    const onModel = stage ? [] : [checkRow, spotRow];
+    li.append(el('div', { class: 'lesson-editor' }, title, opening, scene, plainRow, opRow, opSource, task, ...onModel, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, ...(stage ? [] : [retake]), done)));
     return li;
   }
 

@@ -3159,7 +3159,8 @@ a.fab {
   top: calc(var(--name-font) * 1.35 + 18px);
   translate: -50% 0;
   width: max-content;
-  max-width: calc(var(--bubble-w) * 1.45);
+  /* wider than a bubble, but never wider than the screen (a phone) */
+  max-width: min(calc(var(--bubble-w) * 1.45), calc(100vw - 24px));
   padding: 6px 12px 7px;
   border: 2.5px solid var(--comic-ink);
   border-radius: 4px;

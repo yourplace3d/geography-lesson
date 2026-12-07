@@ -73,8 +73,10 @@ and its expected answer says so.
 How such a lesson is made (from the curriculum and checked sources to the script, the figures, the cameras
 and the tests) and how it is shown to someone before it is published, as pictures to click through, is
 written down in `.claude/skills/comic-lesson/SKILL.md`; the tools for the pictures are in `tools/preview/`
-(`play.mjs` takes a picture of every press, `page.mjs` makes the page). A lesson on an empty stage shows in
-those pictures as it does in the app: nothing has to stand in for the map.
+(`play.mjs` takes a picture of every press, `page.mjs` makes the page, `measure.mjs` plays every step at
+several screen sizes and says where something is off screen, under the card or cut). A lesson on an empty
+stage shows in those pictures as it does in the app: nothing has to stand in for the map. What was
+researched and reviewed for this lesson is written down in `HANDOFF-philosophers.md`.
 
 A stop on Public transport, Homes or Income shows its data only if the class loads the same data: the link
 never carries a file, and the builder says so when such a stop is added.

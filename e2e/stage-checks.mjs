@@ -297,6 +297,21 @@ export async function stageChecks({ browser, base, routeAll, expect, watchConsol
   expect((await playing()).phase === 'task' && (await page.textContent('#lesson-op-name')) === 'judge' && /Level III/.test(await page.textContent('#lesson-level')), 'the last stop asks for a judgement (level III)');
   await next();
   expect(await page.evaluate(() => document.getElementById('lesson-next').disabled), 'after the last board part, Next has nothing more to do');
+  // the whole board picture is longer than its panel on the projector: the panel shows its end, where the stop's own part is
+  await page.click('#lesson-projector');
+  await page.waitForTimeout(700);
+  await page.click('#lesson-board-btn');
+  await page.waitForTimeout(400);
+  const boardEnd = await page.evaluate(() => {
+    const board = document.getElementById('lesson-board');
+    const box = board.getBoundingClientRect();
+    const parts = [...document.querySelectorAll('.lesson-board-part')].map((e) => ({ own: e.classList.contains('is-new'), r: e.getBoundingClientRect() }));
+    const inView = (r) => r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+    return { parts: parts.length, shown: parts.filter((q) => inView(q.r)).length, scrolls: board.scrollHeight > board.clientHeight + 1, own: parts.some((q) => q.own && inView(q.r)), last: parts.length ? parts[parts.length - 1].own : false };
+  });
+  expect(boardEnd.parts === 7 && boardEnd.last && boardEnd.own && (!boardEnd.scrolls || boardEnd.shown < 7), `on the projector the board picture’s panel shows the stop’s own part, the last of seven, also where the whole picture does not fit (${JSON.stringify(boardEnd)})`);
+  await page.click('#lesson-projector');
+  await page.waitForTimeout(600);
   v = await look();
   expect(asked.length === 0 && v.loading === 'idle' && v.centre === null, `through all seven stops the page asked the map’s servers for nothing: no tiles, no terrain, no names (${asked.length} requests)`);
 
@@ -410,6 +425,15 @@ export async function stageChecks({ browser, base, routeAll, expect, watchConsol
   await mp.waitForTimeout(300);
   expect(!!spot && (await hm.playing()).said === 4 && (await hm.comic()).right.kind === 'think', `a tap on the stage goes on (${JSON.stringify(spot)})`);
   await shot(mp, '94-stage-phone');
+  // the narrator's box is wider than a bubble: on a phone it still ends inside the screen
+  await mp.evaluate(() => (location.hash = location.hash.replace(/&s=\d+$/, '&s=4')));
+  await mp.waitForFunction(() => window.__yourPlace.lesson().playing?.index === 3, null, { timeout: 10000 });
+  await hm.staged();
+  await mp.tap('#lesson-next');
+  await mp.waitForTimeout(800);
+  c = await hm.comic();
+  l = await hm.layout();
+  expect(c.current === 'caption' && /Diogenes lives in a big clay jar/.test(c.caption) && !!c.captionBox && c.captionBox.x >= 0 && c.captionBox.x + c.captionBox.w <= 390 && l.inScreen, `the narrator’s box fits a phone’s screen from edge to edge (${JSON.stringify(c.captionBox)})`);
   await phone.close();
 
   // ---------------- less motion: nothing hops

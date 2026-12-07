@@ -15,7 +15,10 @@ here, we could as well take it out”, and that this had been the idea all along
 similar, the end product can show completely different”. So it plays on an empty stage now, in the
 same lesson frame.
 
-Read `HANDOFF.md` first. Its “Rules from the owner” come before anything here.
+Read `HANDOFF.md` first. Its “Rules from the owner” come before anything here. What was researched
+and reviewed for the first lesson (the curricula as read, every fact with how it was checked, what
+each look at the screens found) is in `HANDOFF-philosophers.md`: the pattern for the notes a next
+lesson should leave behind.
 
 ## What is made where
 
@@ -180,6 +183,18 @@ under the figures visible, does a picture's bubble fit, do the figures keep thei
 stop? Look once with `--card` (the lesson's card beside the stage) and once at a phone's size if the
 stage changed.
 
+Then **measure it at the sizes nobody looked at**:
+
+```
+node tools/preview/measure.mjs --open '#ex=philosophers' --lang de --sizes 1280x720,1920x1080,1024x768,768x1024,390x780
+node tools/preview/measure.mjs --open '#ex=philosophers' --lang de --sizes 1280x720,768x1024,390x780 --card
+```
+
+It plays every step and prints, per stop, where the figures stand at each press and what is wrong
+there, if anything: something off screen, something under the card or the board picture, only one
+bubble left, a board picture that does not show all its parts, a Next button out of sight. A stop whose figures move before its
+task, or a step marked "off", is a thing to fix; the rest is to know and to write into the handoff.
+
 Give the owner the page, not the folder: in a cloud session, make it a private page with the session's
 artifact tool (`page.mjs --fragment` writes the page without the document around it; publish the
 pictures beside it under their own names). The owner already has such a page for the philosophers'
@@ -209,6 +224,17 @@ For a film (only if asked): `tools/preview/film.mjs`, a stretch at a time (`--fr
 - **Software rendering draws only a few frames of a flight.** Tests that ask what shows on the way
   have to note it from inside the page, frame by frame (see the owl's check in `e2e/comic-checks.mjs`).
 - **A bubble overshoots its size as it pops in.** A test that measures the stage waits half a second.
+- **Looking at pictures is not enough: measure every step.** Play the whole lesson at each screen size
+  and note, per press, where the figures stand and whether anything is off screen or under the card.
+  That is how the narrator's box, too wide for a phone, and the board picture's panel, hiding its
+  newest part, were found, after the pictures had looked fine.
+- **Keep board parts short.** The projector's board picture holds about four parts of two lines at
+  1280 × 720; this lesson has seven.
+- **The bar changes its height,** and the stage gives way to it. An opening and a long task make the
+  bar taller; a narrator's box hangs below the figures' feet and needs that room. At 1280 × 720 the
+  first lesson fits; at 1366 × 768, 1280 × 800 and 1024 × 768 its figures stand up to 89 px higher for
+  one step. Measure the sizes a school has, not only the one the pictures were taken at, and keep
+  openings and tasks short at the stops that have a narrator.
 - **Don't rebuild `dist/` while a preview or the browser tests run:** both read it.
 - **To run TypeScript from a tool,** load it through Vite as `page.mjs` does (`ssrLoadModule`); there
   is no other runner in the repository.

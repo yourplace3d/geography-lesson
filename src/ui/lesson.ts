@@ -341,6 +341,8 @@ export class LessonController {
     $('lesson-board').dataset.open = String(!list.hidden);
     $('lesson-board-btn').setAttribute('aria-expanded', String(this.boardOpen));
     list.replaceChildren(...parts.map((part) => el('li', { class: part.index === p.index ? 'lesson-board-part is-new' : 'lesson-board-part' }, part.text)));
+    // on the projector a long board picture scrolls in its panel: the stop's own part, at its end, is the one to see
+    if (!list.hidden && list.querySelector('.is-new')) $('lesson-board').scrollTop = $('lesson-board').scrollHeight;
     $('lesson-board-add').hidden = !this.pendingBoard();
   }
 

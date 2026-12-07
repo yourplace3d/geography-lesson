@@ -67,6 +67,11 @@ Nicomachean Ethics; Epicurus' Letter to Menoeceus and Principal Doctrines; Cicer
 Garden lay is not known: its stop stands on the road from the Dipylon gate to the Academy, lights nothing,
 and says so.
 
+How such a lesson is made (from the curriculum and checked sources to the script, the figures, the cameras
+and the tests) and how it is shown to someone before it is published, as pictures to click through, is
+written down in `.claude/skills/comic-lesson/SKILL.md`; the tools for the pictures are in `tools/preview/`
+(`play.mjs` takes a picture of every press, `page.mjs` makes the page).
+
 A stop on Public transport, Homes or Income shows its data only if the class loads the same data: the link
 never carries a file, and the builder says so when such a stop is added.
 

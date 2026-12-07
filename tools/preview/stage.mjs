@@ -6,8 +6,10 @@
  *
  * The buildings then are Overture Maps' (see overture-buildings.py), not the app's own (OpenStreetMap
  * through OpenFreeMap): close, not the same, and without roads, water and green. Say so with any
- * picture made this way, and don't publish one: the credit line in the picture names the app's
- * sources, not Overture.
+ * picture made this way. With a buildings file the stage also puts its real sources into the credit
+ * line that shows in every picture, in place of the app's: "© OpenStreetMap contributors, Overture
+ * Maps Foundation" (the line Overture asks for with its buildings, which are under the ODbL), and the
+ * terrain as in the app.
  *
  * Terrain tiles are downloaded once into the cache folder (with curl). The satellite archive is
  * passed through with fetch: where Node needs a proxy to get out (cloud sessions), run with
@@ -126,6 +128,19 @@ export async function openStage({ dist = 'dist', buildings = null, cache, width 
       // no storage: the tips show
     }
   }, lang);
+
+  if (buildings) {
+    // the credit line names what the stage really shows: Overture's buildings, not the app's map tiles
+    await context.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const credits = document.querySelector('.attribution');
+        if (!credits) return;
+        // the page has put its words into the visitor's language by now
+        const word = (key, fallback) => credits.querySelector(`[data-t="${key}"]`)?.textContent || fallback;
+        credits.textContent = `© OpenStreetMap ${word('footerContributors', 'contributors')}, Overture Maps Foundation · ${word('footerTerrain', 'Terrain:')} Mapzen, AWS Terrain Tiles`;
+      });
+    });
+  }
 
   const page = await context.newPage();
   page.on('console', (m) => {

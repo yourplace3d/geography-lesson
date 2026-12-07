@@ -9,12 +9,16 @@
  *   npm run build
  *   NODE_USE_ENV_PROXY=1 node tools/preview/film.mjs --out <file.mp4> --cache <folder> \
  *     [--open '#ex=philosophers'] [--buildings <file.geojson>] [--lang de] [--size 1280x720] [--fps 15] \
- *     [--from 2] [--said 0] [--presses 5] [--hold 2.4] [--card]
+ *     [--from 2] [--said 0] [--presses 5] [--hold 2.4] [--pace 0.45] [--card]
  *
  * The film starts at stop --from (1 is the first) as it shows after --said presses of Next (0: as it
- * opens), and then presses Next --presses times, holding each step for --hold seconds (longer while
- * the camera flies). --card keeps the card beside the model instead of the projector view. Needs
- * ffmpeg. The buildings are not the app's own: see stage.mjs before showing a film to anyone.
+ * opens), and then presses Next --presses times. Each step is held long enough to read: --pace
+ * seconds for every word that came with the press, on top of 1.5 s, and at least --hold seconds
+ * (longer while the camera flies). In class nothing moves on by itself, the teacher presses; a film
+ * has to press for the viewer, and one that presses every two or three seconds is too fast to read.
+ * So a film is the exception: play.mjs and page.mjs make pictures to click through, which is how the
+ * lesson works. --card keeps the card beside the model instead of the projector view. Needs ffmpeg.
+ * The buildings are not the app's own: see stage.mjs before showing a film to anyone.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -25,7 +29,7 @@ import { arg, arrived, openStage } from './stage.mjs';
 
 const out = arg('out');
 if (!out) {
-  console.error('usage: node tools/preview/film.mjs --out <file.mp4> --cache <folder> [--open "#ex=philosophers"] [--buildings <file.geojson>] [--lang de] [--size 1280x720] [--fps 15] [--from 2] [--said 0] [--presses 5] [--hold 2.4] [--card]');
+  console.error('usage: node tools/preview/film.mjs --out <file.mp4> --cache <folder> [--open "#ex=philosophers"] [--buildings <file.geojson>] [--lang de] [--size 1280x720] [--fps 15] [--from 2] [--said 0] [--presses 5] [--hold 2.4] [--pace 0.45] [--card]');
   process.exit(2);
 }
 const open = arg('open', '#ex=philosophers');
@@ -35,6 +39,7 @@ const from = Math.max(1, Number(arg('from', '1')));
 const said = Math.max(0, Number(arg('said', '0')));
 const presses = Math.max(0, Number(arg('presses', '5')));
 const hold = Number(arg('hold', '2.4'));
+const pace = Number(arg('pace', '0.45'));
 const projector = !process.argv.includes('--card');
 const frames = mkdtempSync(join(tmpdir(), 'film-'));
 mkdirSync(dirname(resolve(out)), { recursive: true });
@@ -42,6 +47,20 @@ mkdirSync(dirname(resolve(out)), { recursive: true });
 const stage = await openStage({ dist: arg('dist', 'dist'), buildings: arg('buildings'), cache: arg('cache'), width, height, lang: arg('lang', 'en') });
 const { page } = stage;
 const playing = () => page.evaluate(() => window.__yourPlace.lesson().playing);
+/** How many words there are to read in what the last press brought: the opening, a line of the scene, or the task. */
+const wordsToRead = () =>
+  page.evaluate(() => {
+    const words = (text) => (text ?? '').trim().split(/\s+/).filter(Boolean).length;
+    const p = window.__yourPlace.lesson().playing;
+    const text = (id) => (document.getElementById(id)?.hidden ? '' : document.getElementById(id)?.textContent);
+    if (p.phase === 'opening') return words(text('lesson-figure')) + words(text('lesson-headline'));
+    const c = window.__yourPlace.comic();
+    const line = c ? (c.current === 'caption' ? c.caption : c[c.current]?.text) : '';
+    // the task comes with the scene's last line, or alone
+    return (p.said ? words(line) : 0) + (p.phase === 'task' ? words(text('lesson-task')) : 0);
+  });
+/** Seconds a step is held so that it can be read. */
+const readingTime = async () => Math.max(hold, 1.5 + pace * (await wordsToRead()));
 /** the camera stands still, and a scene's figures (if the stop has one) stand there */
 const settled = () => page.evaluate(() => !window.__yourPlace.moving() && window.__yourPlace.comic()?.arrived !== false);
 
@@ -98,14 +117,15 @@ try {
       if (i + 1 >= least && (await settled())) break;
     }
   };
-  await run(hold);
+  await run(await readingTime());
   for (let i = 0; i < presses; i++) {
     const before = await playing();
     await page.keyboard.press('PageDown');
     const now = await playing();
-    console.log(`press ${i + 1}: stop ${now.index + 1}, ${now.phase}, line ${now.said} of ${now.lines} (${n} frames so far)`);
+    const seconds = await readingTime();
+    console.log(`press ${i + 1}: stop ${now.index + 1}, ${now.phase}, line ${now.said} of ${now.lines}, held ${seconds.toFixed(1)} s (${n} frames so far)`);
     // on to another stop: the flight, then a moment for the place before anyone speaks
-    await run(now.index !== before.index ? hold + 0.8 : hold);
+    await run(now.index !== before.index ? seconds + 0.8 : seconds);
   }
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(frames, '%05d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
   console.log(`${out}: ${n} frames, ${(n / fps).toFixed(1)} s`);

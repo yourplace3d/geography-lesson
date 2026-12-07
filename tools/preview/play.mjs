@@ -6,23 +6,25 @@
  *
  *   npm run build
  *   NODE_USE_ENV_PROXY=1 node tools/preview/play.mjs --out <folder> --cache <folder> \
- *     [--open '#ex=athens'] [--buildings <file.geojson>] [--lang de] [--size 1280x800] [--scale 2] [--card]
+ *     [--open '#ex=athens'] [--buildings <file.geojson>] [--lang de] [--size 1280x800] [--scale 2] [--jpg] [--card]
  *
  * --open is the part of the app's address after "app/": an example (#ex=athens, the default) or a
  * lesson link (#ls=…). --card keeps the card beside the model instead of the projector view.
+ * --jpg writes JPEGs instead of PNGs (a fifth of the size: for a page of many pictures).
  * Pictures: 01a-opening.png, 01s1-scene.png (the scene after its first line), 01b-task.png,
- * 03c-checked.png, …, 07d-board.png, 90-builder.png.
+ * 03c-checked.png, …, 07d-board.png, 90-builder.png; and steps.json, which lists them in the order
+ * of the presses (page.mjs makes a page to click through from it).
  * The buildings are not the app's own: see stage.mjs before showing a picture to anyone.
  */
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { arg, arrived, openStage, toLocal } from './stage.mjs';
 
 const out = arg('out');
 if (!out) {
-  console.error('usage: node tools/preview/play.mjs --out <folder> --cache <folder> [--open "#ex=athens"] [--buildings <file.geojson>] [--lang de] [--size 1280x800] [--scale 2] [--card]');
+  console.error('usage: node tools/preview/play.mjs --out <folder> --cache <folder> [--open "#ex=athens"] [--buildings <file.geojson>] [--lang de] [--size 1280x800] [--scale 2] [--jpg] [--card]');
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
@@ -39,7 +41,21 @@ function lessonOf(hash) {
 
 const stage = await openStage({ dist: arg('dist', 'dist'), buildings: arg('buildings'), cache: arg('cache'), width, height, scale: Number(arg('scale', '1')), lang: arg('lang', 'en') });
 const { page } = stage;
-const shot = (name) => page.screenshot({ path: join(out, `${name}.png`), timeout: 120000 });
+const jpg = process.argv.includes('--jpg');
+/** the pictures in the order of the presses: which stop (from 1), what it shows, and how many lines of its scene have come */
+const steps = [];
+const shot = async (name, step = null) => {
+  const file = `${name}.${jpg ? 'jpg' : 'png'}`;
+  await page.screenshot({ path: join(out, file), timeout: 120000, ...(jpg ? { type: 'jpeg', quality: 86 } : {}) });
+  if (!step) return;
+  // where the lesson's own Back button is in the picture (as shares of its width and height): a tap there goes back
+  const back = await page.evaluate(() => {
+    const b = document.getElementById('lesson-back');
+    const r = b?.getBoundingClientRect();
+    return r?.width ? [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight].map((v) => Math.round(v * 1000) / 1000) : null;
+  });
+  steps.push({ file, ...step, back });
+};
 const playing = () => page.evaluate(() => window.__yourPlace.lesson().playing);
 /** The spotlight fades in once the camera has arrived. */
 const lit = async () => {
@@ -74,7 +90,7 @@ try {
     const n = String(i + 1).padStart(2, '0');
     console.log(`stop ${i + 1} “${title}”: ${(await playing()).phase}, spotlight ${JSON.stringify(await page.evaluate(() => window.__yourPlace.spotlight()))}`);
     if ((await playing()).phase === 'opening') {
-      await shot(`${n}a-opening`);
+      await shot(`${n}a-opening`, { stop: i + 1, shows: 'opening', said: 0 });
       await page.click('#lesson-next');
       await page.waitForTimeout(500);
     }
@@ -84,12 +100,12 @@ try {
       if (p.phase !== 'talk') break;
       await page.waitForFunction(() => window.__yourPlace.comic()?.arrived !== false, null, { timeout: 20000, polling: 200 }).catch(() => undefined);
       await page.waitForTimeout(900);
-      await shot(`${n}s${p.said}-scene`);
+      await shot(`${n}s${p.said}-scene`, { stop: i + 1, shows: 'scene', said: p.said });
       await page.click('#lesson-next');
       await page.waitForTimeout(300);
     }
     await page.waitForTimeout(900);
-    await shot(`${n}b-task`);
+    await shot(`${n}b-task`, { stop: i + 1, shows: 'task', said: (await playing()).said });
 
     // a task checked against a spot: put the pin on it, where it shows on screen, and check
     const spot = /^p:(-?[\d.]+),(-?[\d.]+),\d+$/.exec(check ?? '');
@@ -115,7 +131,7 @@ try {
         await page.click('#lesson-check-btn');
         await page.waitForTimeout(400);
         console.log(`stop ${i + 1}: pin ${at.d} m from the answer: “${await page.textContent('#lesson-check-result')}”`);
-        await shot(`${n}c-checked`);
+        await shot(`${n}c-checked`, { stop: i + 1, shows: 'checked', said: (await playing()).said });
       } else console.log(`stop ${i + 1}: the answer is not in view`);
     }
 
@@ -126,9 +142,10 @@ try {
       await page.waitForTimeout(500);
     }
     if (i === lesson.s.length - 1) {
-      if (hadBoard) await shot(`${n}d-board`);
+      if (hadBoard) await shot(`${n}d-board`, { stop: i + 1, shows: 'board', said: (await playing()).said });
     } else await page.click('#lesson-next');
   }
+  writeFileSync(join(out, 'steps.json'), `${JSON.stringify({ open, lang: arg('lang', 'en'), width, height, buildings: !!arg('buildings'), steps }, null, 1)}\n`);
 
   // "Change this lesson": the builder
   if (projector) {

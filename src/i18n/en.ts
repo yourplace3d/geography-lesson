@@ -470,8 +470,8 @@ export const en = {
           : `${Math.round(value * 100)}% of the square is sea, and the lesson allows at most ${Math.round((max ?? 0) * 100)}%.`,
   readyMade: (n: number) => `Your lesson is ready: ${n} stops for this place. Change any stop, then copy the link for the class.`,
   // the example lesson (examples.ts): a finished lesson about a real place, played at once
-  exampleTitle: 'An example lesson',
-  exampleLede: 'A finished lesson about a real place, to see what a lesson can be. It plays as the class sees it; “Change this lesson” shows how it is built.',
+  exampleTitle: 'Example lessons',
+  exampleLede: 'Finished lessons about real places, to see what a lesson can be. They play as the class sees them; “Change this lesson” shows how one is built.',
   exampleOpen: 'Play the example',
   exampleStarted: 'An example lesson: Next (or Page Down) moves on, stop by stop. “Change this lesson” shows how it is built.',
 
@@ -504,9 +504,9 @@ export const en = {
   opNone: 'No operator',
   levelGroups: ['Level I · reproduce', 'Level II · explain and apply', 'Level III · judge', 'Levels I–III at once'],
   subjectLabel: 'Subject',
-  subjects: { geo: 'Geography', hist: 'History' },
+  subjects: { geo: 'Geography', hist: 'History', eth: 'Ethics' },
   opNotInList: (name: string) => `${name} (not in this subject’s list)`,
-  opSource: 'Operators and levels as in the KMK’s exam requirements for geography and for history; a level can differ between subjects.',
+  opSource: 'Operators and levels as in the KMK’s exam requirements for geography, for history and for ethics; a level can differ between subjects.',
   levelShort: (mark: string) => `Level ${mark}`,
   boardLabel: 'Board picture',
   boardHint: 'This stop’s part of the board picture',
@@ -535,6 +535,14 @@ export const en = {
   focusPreview: (d: string) => `Spotlight: ${d} around a spot`,
   focusSaved: 'The spotlight is around where the pin is now: the rest of the model fades while the stop is shown. To move it, put the pin elsewhere and choose again.',
   focusShowStopFirst: 'Show this stop first (its title in the list), then choose the spotlight.',
+
+  // a stop's scene: drawn figures on the model that speak in bubbles, one line per press
+  talkLabel: 'Scene, as a comic',
+  talkHint: 'One bubble per line, e.g.\nSocrates: What is courage?\nLaches: (Hm …)',
+  talkNote:
+    'The figures stand where the stop’s pin is and say one line per press of Next. “Name: text” is a speech bubble, text in (brackets) a thought, a line without a name the narrator. Socrates, Plato, Aristotle, Diogenes, Epicurus and the owl have their own figures.',
+  talkPreview: (n: number) => `Scene: ${n} ${n === 1 ? 'line' : 'lines'}`,
+  talkStage: 'Scene',
 };
 
 export type Messages = typeof en;

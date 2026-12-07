@@ -2554,7 +2554,8 @@ a.fab {
 }
 
 .lesson-edit-board,
-.lesson-edit-expect {
+.lesson-edit-expect,
+.lesson-edit-talk {
   font: inherit;
   font-size: 14px;
   color: var(--text);
@@ -2563,6 +2564,15 @@ a.fab {
   border-radius: 8px;
   padding: 6px 8px;
   resize: vertical;
+}
+
+/* a scene's script: one bubble per line */
+.lesson-edit-talk {
+  line-height: 1.45;
+}
+
+.lesson-talk-edit .lesson-op-source {
+  margin-top: 0;
 }
 
 .lesson-edit-op,
@@ -2613,21 +2623,21 @@ a.fab {
   font-size: 17px;
 }
 
-/* until the task comes in, the stop shows its opening alone */
-.lesson-bar[data-phase='opening'] :is(.lesson-op, .lesson-task, .lesson-check, .lesson-expect) {
+/* until the task comes in, the stop shows its opening alone; while its scene plays, the task waits too */
+.lesson-bar:is([data-phase='opening'], [data-phase='talk']) :is(.lesson-op, .lesson-task, .lesson-check, .lesson-expect) {
   display: none;
 }
 
 /* with the task, the opening stays above it on one line, smaller */
-.lesson-bar[data-phase='task'] .lesson-figure,
-.lesson-bar[data-phase='task'] .lesson-headline {
+.lesson-bar:is([data-phase='task'], [data-phase='talk']) .lesson-figure,
+.lesson-bar:is([data-phase='task'], [data-phase='talk']) .lesson-headline {
   display: inline;
   margin: 0;
   font-size: 14px;
   color: var(--muted);
 }
 
-.lesson-bar[data-phase='task'] .lesson-figure {
+.lesson-bar:is([data-phase='task'], [data-phase='talk']) .lesson-figure {
   font-weight: 700;
   color: var(--accent-text);
 }
@@ -2749,8 +2759,8 @@ a.fab {
   font-size: clamp(24px, 2.5vw, 40px);
 }
 
-.app[data-projector='on'] .lesson-bar[data-phase='task'] .lesson-figure,
-.app[data-projector='on'] .lesson-bar[data-phase='task'] .lesson-headline {
+.app[data-projector='on'] .lesson-bar:is([data-phase='task'], [data-phase='talk']) .lesson-figure,
+.app[data-projector='on'] .lesson-bar:is([data-phase='task'], [data-phase='talk']) .lesson-headline {
   font-size: clamp(15px, 1.4vw, 21px);
 }
 
@@ -2836,5 +2846,613 @@ a.fab {
   .app[data-projector='on'] .lesson-board[data-open='true'] {
     left: var(--gutter);
     width: auto;
+  }
+}
+
+/* ------------------------------------------------------------------ a stop's scene: figures and bubbles over the model (ui/comic.ts) */
+
+.comic {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --comic-ink: #3b2a23;
+  --comic-paper: #fffdf7;
+  --fig-h: clamp(104px, 19vh, 190px);
+  --fig-w: calc(var(--fig-h) * 100 / 170);
+  --fig-gap: calc(var(--fig-h) * 0.1);
+  --bubble-w: clamp(180px, 24vw, 300px);
+  --bubble-font: 15px;
+  --name-font: 12px;
+  --art-w: clamp(230px, 28vw, 340px);
+}
+
+.comic[hidden],
+.comic [hidden] {
+  display: none;
+}
+
+.comic-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  /* from the middle of the stage to the outer edge of a figure */
+  --half: calc(var(--fig-gap) / 2 + var(--fig-w));
+}
+
+.comic-stage[data-cast='1'] {
+  --half: calc(var(--fig-w) / 2);
+}
+
+.comic-slot {
+  position: absolute;
+  bottom: 0;
+  width: var(--fig-w);
+  height: var(--fig-h);
+}
+
+.comic-left {
+  right: calc(var(--fig-gap) / 2);
+}
+
+.comic-right {
+  left: calc(var(--fig-gap) / 2);
+}
+
+/* one figure alone stands on the spot itself */
+.comic-stage[data-cast='1'] .comic-left {
+  right: calc(var(--fig-w) / -2);
+}
+
+.comic-fig {
+  width: 100%;
+  height: 100%;
+  animation: comic-enter 0.36s ease-out backwards;
+}
+
+.comic-fig svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.28));
+}
+
+/* the figure on the right faces the one on the left */
+.comic-right .comic-fig svg {
+  transform: scaleX(-1);
+}
+
+.comic-name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  translate: -50% 0;
+  padding: 1px 9px 2px;
+  border-radius: 10px;
+  background: var(--comic-ink);
+  color: #fff;
+  font-size: var(--name-font);
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.comic-bubble {
+  position: absolute;
+  bottom: calc(var(--fig-h) * 0.6);
+  width: max-content;
+  max-width: var(--bubble-w);
+  padding: 9px 13px 10px;
+  border: 2.5px solid var(--comic-ink);
+  border-radius: 18px;
+  background: var(--comic-paper);
+  color: #1e1c19;
+  font-size: var(--bubble-font);
+  font-weight: 560;
+  line-height: 1.3;
+  box-shadow: 3px 4px 0 rgb(59 42 35 / 0.22);
+  /* an earlier line steps back for the one being read */
+  opacity: 0.74;
+  transition: opacity 0.25s;
+}
+
+.comic-bubble.is-current {
+  opacity: 1;
+}
+
+/* a crowded screen (a tall card, the board picture open): only the bubble being read shows */
+.comic-stage[data-tight] .comic-bubble:not(.is-current) {
+  display: none;
+}
+
+.comic-bubble-left {
+  right: calc(var(--half) + 13px);
+  transform-origin: 100% 100%;
+}
+
+.comic-bubble-right,
+.comic-stage[data-cast='1'] .comic-bubble-left {
+  right: auto;
+  left: calc(var(--half) + 13px);
+  transform-origin: 0 100%;
+}
+
+.comic-text {
+  margin: 0;
+}
+
+.comic-who {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the bubble's tail points at the speaker */
+.comic-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: 13px;
+  right: -9.5px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border: solid var(--comic-ink);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(-45deg);
+}
+
+.comic-bubble-right::after,
+.comic-stage[data-cast='1'] .comic-bubble-left::after {
+  right: auto;
+  left: -9.5px;
+  transform: rotate(135deg);
+}
+
+/* a thought: rounder, with small bubbles for a tail */
+.comic-bubble[data-kind='think'] {
+  border-radius: 28px;
+  font-style: italic;
+}
+
+.comic-bubble[data-kind='think']::after,
+.comic-bubble[data-kind='think']::before {
+  content: '';
+  position: absolute;
+  background: inherit;
+  border: 2.5px solid var(--comic-ink);
+  border-radius: 50%;
+  transform: none;
+}
+
+.comic-bubble[data-kind='think']::after {
+  bottom: 4px;
+  right: -21px;
+  left: auto;
+  width: 12px;
+  height: 12px;
+}
+
+.comic-bubble[data-kind='think']::before {
+  bottom: -6px;
+  right: -33px;
+  width: 6px;
+  height: 6px;
+}
+
+.comic-bubble-right[data-kind='think']::after,
+.comic-stage[data-cast='1'] .comic-bubble-left[data-kind='think']::after {
+  right: auto;
+  left: -21px;
+}
+
+.comic-bubble-right[data-kind='think']::before,
+.comic-stage[data-cast='1'] .comic-bubble-left[data-kind='think']::before {
+  right: auto;
+  left: -33px;
+}
+
+/* a picture panel in the bubble, its line below */
+.comic-bubble.has-art {
+  width: var(--art-w);
+  max-width: none;
+  padding: 8px 8px 9px;
+}
+
+.comic-bubble .art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--comic-ink);
+  border-radius: 11px;
+}
+
+.comic-bubble.has-art .comic-text {
+  margin: 7px 5px 0;
+}
+
+/* a panel is tall: its bubble stands beside the figure, down to its knees, the tail still at its head */
+@media (min-width: 641px) {
+  .comic-bubble.has-art {
+    bottom: calc(var(--fig-h) * 0.12);
+  }
+
+  .comic-bubble.has-art::after {
+    bottom: calc(var(--fig-h) * 0.48 + 13px);
+  }
+}
+
+/* the narrator's box, under the figures */
+.comic-caption {
+  position: absolute;
+  left: 0;
+  top: calc(var(--name-font) * 1.35 + 18px);
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(var(--bubble-w) * 1.45);
+  padding: 6px 12px 7px;
+  border: 2.5px solid var(--comic-ink);
+  border-radius: 4px;
+  background: #fde9a8;
+  color: #1e1c19;
+  font-size: var(--bubble-font);
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 3px 4px 0 rgb(59 42 35 / 0.22);
+  rotate: -0.8deg;
+  opacity: 0.8;
+  transition: opacity 0.25s;
+}
+
+.comic-caption.is-current {
+  opacity: 1;
+}
+
+/* the owl on its way to the next stop */
+.comic-flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--fig-w) * 1.25);
+  height: calc(var(--fig-h) * 1.25);
+  margin: calc(var(--fig-h) * -0.95) 0 0 calc(var(--fig-w) * -0.625);
+}
+
+.comic-flyer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 14px 6px rgb(0 0 0 / 0.22));
+  animation: comic-fly 0.9s ease-in-out infinite alternate;
+}
+
+.comic-flyer .owl-wing {
+  transform-box: fill-box;
+  animation: owl-flap 0.26s ease-in-out infinite alternate;
+}
+
+.comic-flyer .owl-wing-l {
+  transform-origin: 78% 6%;
+  --flap-from: 28deg;
+  --flap-to: 112deg;
+}
+
+.comic-flyer .owl-wing-r {
+  transform-origin: 22% 6%;
+  --flap-from: -28deg;
+  --flap-to: -112deg;
+}
+
+/* on the projector everything is read from the back of the room */
+.app[data-projector='on'] .comic {
+  --fig-h: clamp(130px, 25vh, 290px);
+  --bubble-w: clamp(250px, 27vw, 540px);
+  --bubble-font: clamp(18px, 1.75vw, 33px);
+  --name-font: clamp(13px, 1.15vw, 21px);
+  --art-w: clamp(300px, 31vw, 580px);
+}
+
+/* a narrow screen: the line being read stands above the figures; earlier ones make room */
+@media (max-width: 640px) {
+  .comic {
+    --fig-h: clamp(92px, 15vh, 132px);
+    --bubble-w: min(84vw, 330px);
+    --art-w: min(84vw, 330px);
+  }
+
+  .comic-bubble,
+  .comic-stage[data-cast='1'] .comic-bubble-left {
+    left: 0;
+    right: auto;
+    translate: -50% 0;
+    bottom: calc(var(--fig-h) + 15px);
+    transform-origin: 50% 100%;
+  }
+
+  .comic-bubble:not(.is-current) {
+    display: none;
+  }
+
+  .comic-bubble::after,
+  .comic-bubble-right::after,
+  .comic-stage[data-cast='1'] .comic-bubble-left::after {
+    bottom: -9.5px;
+    right: auto;
+    left: calc(50% - 7px - var(--half) / 2);
+    transform: rotate(45deg);
+  }
+
+  .comic-bubble-right::after {
+    left: calc(50% - 7px + var(--half) / 2);
+  }
+
+  .comic-stage[data-cast='1'] .comic-bubble-left::after {
+    left: calc(50% - 7px);
+  }
+
+  .comic-bubble[data-kind='think']::after,
+  .comic-bubble-right[data-kind='think']::after,
+  .comic-stage[data-cast='1'] .comic-bubble-left[data-kind='think']::after {
+    bottom: -19px;
+    right: auto;
+    left: calc(50% - 6px);
+  }
+
+  .comic-bubble[data-kind='think']::before,
+  .comic-bubble-right[data-kind='think']::before,
+  .comic-stage[data-cast='1'] .comic-bubble-left[data-kind='think']::before {
+    display: none;
+  }
+}
+
+/* ---- what moves */
+
+.comic-bubble.is-new,
+.comic-caption.is-new {
+  animation: comic-pop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+
+.comic-slot.is-new .comic-fig {
+  animation: comic-hop 0.44s ease-out;
+}
+
+.fig-body {
+  animation: fig-bob 3.4s ease-in-out infinite;
+}
+
+.comic-right .fig-body {
+  animation-delay: -1.7s;
+}
+
+.fig-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: fig-blink 4.8s infinite;
+}
+
+.comic-right .fig-eyes {
+  animation-delay: -2.1s;
+}
+
+/* at rest the arm hangs and the mouth is closed; speaking raises the arm, and the mouth moves while the line is new */
+.fig-arm-talk {
+  display: none;
+}
+
+.fig-mouth-talk {
+  opacity: 0;
+}
+
+.comic-slot.is-speaking .fig-arm-rest {
+  display: none;
+}
+
+.comic-slot.is-speaking .fig-arm-talk {
+  display: inline;
+}
+
+.comic-slot.is-speaking.is-new .fig-mouth-talk {
+  animation: fig-chat 0.34s steps(1, end) 7;
+}
+
+/* the picture panels */
+.art-parade {
+  animation: art-parade 15s linear infinite;
+}
+
+.art-glow {
+  animation: art-glow 1.2s ease-in-out infinite alternate;
+}
+
+.art-fire {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: art-fire 0.45s ease-in-out infinite alternate;
+}
+
+.art-carry {
+  animation: art-carry 1.6s ease-in-out infinite alternate;
+}
+
+.art-mark {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: art-mark 0.9s ease-in-out infinite alternate;
+}
+
+.art-rays {
+  animation: art-rays 14s linear infinite;
+}
+
+.art-bird {
+  animation: art-bird 5s ease-in-out infinite alternate;
+}
+
+.art-plank {
+  transform-origin: 160px 124px;
+  animation: art-plank 7s ease-in-out infinite;
+}
+
+.art-star {
+  animation: art-star 7s ease-in-out infinite;
+}
+
+@keyframes comic-enter {
+  from {
+    transform: translateY(14%) scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes comic-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes comic-hop {
+  40% {
+    transform: translateY(-8%);
+  }
+}
+
+@keyframes comic-fly {
+  from {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+  to {
+    transform: translateY(7px) rotate(3deg);
+  }
+}
+
+@keyframes owl-flap {
+  from {
+    transform: rotate(var(--flap-from));
+  }
+  to {
+    transform: rotate(var(--flap-to));
+  }
+}
+
+@keyframes fig-bob {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes fig-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes fig-chat {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes art-parade {
+  to {
+    transform: translateX(-360px);
+  }
+}
+
+@keyframes art-glow {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 0.42;
+  }
+}
+
+@keyframes art-fire {
+  from {
+    transform: scale(0.94, 0.9);
+  }
+  to {
+    transform: scale(1.04, 1.1);
+  }
+}
+
+@keyframes art-carry {
+  to {
+    transform: translate(10px, -3px);
+  }
+}
+
+@keyframes art-mark {
+  to {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes art-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes art-bird {
+  from {
+    transform: translate(-26px, 10px);
+  }
+  to {
+    transform: translate(40px, -8px);
+  }
+}
+
+@keyframes art-plank {
+  0%,
+  12% {
+    transform: rotate(-8deg);
+  }
+  30%,
+  42% {
+    transform: rotate(8deg);
+  }
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes art-star {
+  0%,
+  52% {
+    opacity: 0.3;
+  }
+  64%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* less motion: the scene stands still (a line still appears, at once) */
+@media (prefers-reduced-motion: reduce) {
+  .comic *,
+  .comic *::before,
+  .comic *::after {
+    animation: none !important;
   }
 }

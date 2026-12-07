@@ -178,6 +178,24 @@ describe('class mode: operators, board picture, expected answer', () => {
     expect(operatorById('nope')).toBeNull();
   });
 
+  it('has the KMK’s list for ethics: 25 operators, some at another level than in history, three that can ask for all levels', () => {
+    const eth = operatorsFor('eth');
+    expect(eth).toHaveLength(25);
+    const at = (span: 1 | 2 | 3 | 'all') => eth.filter((o) => levelOf(o, 'eth') === span).map((o) => o.id);
+    expect(at(1)).toEqual(['beschreiben', 'wiedergeben', 'benennen', 'zusammenfassen', 'skizzieren', 'darstellen']);
+    expect(at(2).sort()).toEqual(['analysieren', 'einordnen', 'erklären', 'erläutern', 'gegenüberstellen', 'herausarbeiten', 'untersuchen', 'vergleichen']);
+    expect(at(3).sort()).toEqual(['auseinandersetzen', 'begründen', 'beurteilen', 'bewerten', 'entwickeln', 'erörtern', 'prüfen', 'stellungnehmen']);
+    expect(at('all')).toEqual(['gestalten', 'entwerfen', 'debattieren']);
+    // giving reasons is level III in ethics and II in history; comparing is II in ethics and III in history
+    expect([levelOf(operatorById('begründen')!, 'eth'), levelOf(operatorById('begründen')!, 'hist')]).toEqual([3, 2]);
+    expect([levelOf(operatorById('vergleichen')!, 'eth'), levelOf(operatorById('vergleichen')!, 'hist')]).toEqual([2, 3]);
+    // neither geography nor history has ethics' own verbs, and ethics has none of theirs it doesn't name
+    for (const id of ['benennen', 'untersuchen', 'prüfen', 'debattieren']) expect([levelOf(operatorById(id)!, 'geo'), levelOf(operatorById(id)!, 'hist')]).toEqual([null, null]);
+    expect(levelOf(operatorById('nennen')!, 'eth')).toBeNull();
+    // every operator has a name and a hint in each language, also the hint ethics gives it
+    for (const o of eth) for (const l of ['de', 'en', 'es', 'pt'] as const) expect((o.hintIn?.eth ?? o.hint)[l].length, `${o.id} ${l}`).toBeGreaterThan(10);
+  });
+
   it('has the KMK’s lists: 27 operators each for geography and history, with the level the subject gives them', () => {
     expect(operatorsFor('geo')).toHaveLength(27);
     expect(operatorsFor('hist')).toHaveLength(27);

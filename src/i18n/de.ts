@@ -461,8 +461,8 @@ export const de: Messages = {
           ? `${Math.round(value * 100)} % des Ausschnitts sind Meer, die Stunde braucht mindestens ${Math.round(min * 100)} %.`
           : `${Math.round(value * 100)} % des Ausschnitts sind Meer, die Stunde erlaubt höchstens ${Math.round((max ?? 0) * 100)} %.`,
   readyMade: (n) => `Deine Stunde ist fertig: ${n} Stationen für diesen Ort. Ändere, was du willst, und kopiere dann den Link für die Klasse.`,
-  exampleTitle: 'Eine Beispielstunde',
-  exampleLede: 'Eine fertige Stunde über einen echten Ort, um zu sehen, was eine Stunde sein kann. Sie läuft so, wie die Klasse sie sieht; „Diese Stunde ändern“ zeigt, wie sie gebaut ist.',
+  exampleTitle: 'Beispielstunden',
+  exampleLede: 'Fertige Stunden über echte Orte, um zu sehen, was eine Stunde sein kann. Sie laufen so, wie die Klasse sie sieht; „Diese Stunde ändern“ zeigt, wie eine gebaut ist.',
   exampleOpen: 'Beispiel abspielen',
   exampleStarted: 'Eine Beispielstunde: „Weiter“ (oder Bild ab) geht Schritt für Schritt voran. „Diese Stunde ändern“ zeigt, wie sie gebaut ist.',
 
@@ -495,9 +495,9 @@ export const de: Messages = {
   opNone: 'Kein Operator',
   levelGroups: ['Anforderungsbereich I · wiedergeben', 'Anforderungsbereich II · erklären und anwenden', 'Anforderungsbereich III · urteilen', 'Anforderungsbereiche I–III übergreifend'],
   subjectLabel: 'Fach',
-  subjects: { geo: 'Geographie / Erdkunde', hist: 'Geschichte' },
+  subjects: { geo: 'Geographie / Erdkunde', hist: 'Geschichte', eth: 'Ethik' },
   opNotInList: (name: string) => `${name} (nicht in der Liste dieses Fachs)`,
-  opSource: 'Operatoren und Anforderungsbereiche nach den Prüfungsanforderungen (EPA) der KMK für Geographie und für Geschichte; ein Operator kann je nach Fach in einem anderen Bereich stehen.',
+  opSource: 'Operatoren und Anforderungsbereiche nach den Prüfungsanforderungen (EPA) der KMK für Geographie, für Geschichte und für Ethik; ein Operator kann je nach Fach in einem anderen Bereich stehen.',
   levelShort: (mark: string) => `AFB ${mark}`,
   boardLabel: 'Tafelbild',
   boardHint: 'Der Teil des Tafelbilds zu dieser Station',
@@ -526,4 +526,11 @@ export const de: Messages = {
   focusPreview: (d) => `Hervorgehoben: ${d} um eine Stelle`,
   focusSaved: 'Hervorgehoben ist, was um die Nadel liegt: Der Rest des Modells tritt zurück, solange die Station gezeigt wird. Zum Verschieben die Nadel woanders hinsetzen und neu wählen.',
   focusShowStopFirst: 'Zeige zuerst diese Station (ihr Titel in der Liste), dann wähle, was hervorgehoben wird.',
+
+  talkLabel: 'Szene als Comic',
+  talkHint: 'Eine Zeile je Sprechblase, z. B.\nSokrates: Was ist Mut?\nLaches: (Hm …)',
+  talkNote:
+    'Die Figuren stehen dort, wo die Nadel der Station ist, und sprechen bei jedem Weiter eine Zeile. „Name: Text“ ist eine Sprechblase, Text in (Klammern) ein Gedanke, eine Zeile ohne Namen der Erzähler. Sokrates, Platon, Aristoteles, Diogenes, Epikur und die Eule haben eigene Figuren.',
+  talkPreview: (n) => `Szene: ${n} ${n === 1 ? 'Zeile' : 'Zeilen'}`,
+  talkStage: 'Szene',
 };

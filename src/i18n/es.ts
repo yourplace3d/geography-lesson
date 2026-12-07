@@ -461,8 +461,8 @@ export const es: Messages = {
           ? `el ${Math.round(value * 100)} % del cuadro es mar, y la clase necesita al menos el ${Math.round(min * 100)} %.`
           : `el ${Math.round(value * 100)} % del cuadro es mar, y la clase permite como mucho el ${Math.round((max ?? 0) * 100)} %.`,
   readyMade: (n) => `Tu clase está lista: ${n} paradas para este lugar. Cambia lo que quieras y copia el enlace para el grupo.`,
-  exampleTitle: 'Una clase de ejemplo',
-  exampleLede: 'Una clase terminada sobre un lugar real, para ver lo que puede ser una clase. Se reproduce como la ve el grupo; “Cambiar esta clase” muestra cómo está hecha.',
+  exampleTitle: 'Clases de ejemplo',
+  exampleLede: 'Clases terminadas sobre lugares reales, para ver lo que puede ser una clase. Se reproducen como las ve el grupo; “Cambiar esta clase” muestra cómo está hecha una.',
   exampleOpen: 'Ver el ejemplo',
   exampleStarted: 'Una clase de ejemplo: “Siguiente” (o Av Pág) avanza paso a paso. “Cambiar esta clase” muestra cómo está hecha.',
 
@@ -495,9 +495,9 @@ export const es: Messages = {
   opNone: 'Sin operador',
   levelGroups: ['Nivel I · reproducir', 'Nivel II · explicar y aplicar', 'Nivel III · juzgar', 'Niveles I–III a la vez'],
   subjectLabel: 'Asignatura',
-  subjects: { geo: 'Geografía', hist: 'Historia' },
+  subjects: { geo: 'Geografía', hist: 'Historia', eth: 'Ética' },
   opNotInList: (name: string) => `${name} (no está en la lista de esta asignatura)`,
-  opSource: 'Operadores y niveles según los requisitos de examen de la KMK alemana para geografía e historia; un nivel puede variar según la asignatura.',
+  opSource: 'Operadores y niveles según los requisitos de examen de la KMK alemana para geografía, historia y ética; un nivel puede variar según la asignatura.',
   levelShort: (mark: string) => `Nivel ${mark}`,
   boardLabel: 'Esquema de pizarra',
   boardHint: 'La parte del esquema de pizarra de esta parada',
@@ -526,4 +526,11 @@ export const es: Messages = {
   focusPreview: (d) => `Destacado: ${d} alrededor de un punto`,
   focusSaved: 'Se destaca lo que está alrededor del alfiler: el resto del modelo se desvanece mientras se muestra la parada. Para moverlo, pon el alfiler en otro lugar y vuelve a elegir.',
   focusShowStopFirst: 'Primero muestra esta parada (su título en la lista) y luego elige qué destacar.',
+
+  talkLabel: 'Escena, como cómic',
+  talkHint: 'Una línea por bocadillo, p. ej.\nSócrates: ¿Qué es el valor?\nLaques: (Hm …)',
+  talkNote:
+    'Las figuras están donde está el alfiler de la parada y dicen una línea cada vez que se pulsa Siguiente. «Nombre: texto» es un bocadillo, un texto entre (paréntesis) un pensamiento, una línea sin nombre el narrador. Sócrates, Platón, Aristóteles, Diógenes, Epicuro y el búho tienen figura propia.',
+  talkPreview: (n) => `Escena: ${n} ${n === 1 ? 'línea' : 'líneas'}`,
+  talkStage: 'Escena',
 };

@@ -1,7 +1,8 @@
 /**
  * Plays a lesson on the stage (stage.mjs: real terrain and satellite pictures, buildings from a
- * GeoJSON file) and takes a picture of every step: each stop's opening (if it has one), its task,
- * a spot-checked task with the pin on the answer, the last board picture, and the builder.
+ * GeoJSON file) and takes a picture of every step: each stop's opening (if it has one), its scene
+ * line by line (if it has one), its task, a spot-checked task with the pin on the answer, the last
+ * board picture, and the builder.
  *
  *   npm run build
  *   NODE_USE_ENV_PROXY=1 node tools/preview/play.mjs --out <folder> --cache <folder> \
@@ -9,7 +10,8 @@
  *
  * --open is the part of the app's address after "app/": an example (#ex=athens, the default) or a
  * lesson link (#ls=…). --card keeps the card beside the model instead of the projector view.
- * Pictures: 01a-opening.png, 01b-task.png, 03c-checked.png, …, 07d-board.png, 90-builder.png.
+ * Pictures: 01a-opening.png, 01s1-scene.png (the scene after its first line), 01b-task.png,
+ * 03c-checked.png, …, 07d-board.png, 90-builder.png.
  * The buildings are not the app's own: see stage.mjs before showing a picture to anyone.
  */
 
@@ -76,6 +78,17 @@ try {
       await page.click('#lesson-next');
       await page.waitForTimeout(500);
     }
+    // the stop's scene: a picture after each line but the last, which shows with the task
+    for (;;) {
+      const p = await playing();
+      if (p.phase !== 'talk') break;
+      await page.waitForFunction(() => window.__yourPlace.comic()?.arrived !== false, null, { timeout: 20000, polling: 200 }).catch(() => undefined);
+      await page.waitForTimeout(900);
+      await shot(`${n}s${p.said}-scene`);
+      await page.click('#lesson-next');
+      await page.waitForTimeout(300);
+    }
+    await page.waitForTimeout(900);
     await shot(`${n}b-task`);
 
     // a task checked against a spot: put the pin on it, where it shows on screen, and check

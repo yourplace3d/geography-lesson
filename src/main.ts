@@ -7,7 +7,7 @@ import { loadHeightGrid } from './geo/terrain';
 import { CityModel } from './scene/cityModel';
 import { BUILDING_COLOURS, HEIGHT_RAMP } from './scene/buildingsMesh';
 import { isWebGL2Available, Viewer } from './scene/viewer';
-import { readLessonHash } from './lesson';
+import { parseFocus, readLessonHash } from './lesson';
 import { LessonController } from './ui/lesson';
 import { ReadyLessons, readTemplateHash } from './ui/ready';
 import { ExampleLessons } from './ui/example';
@@ -28,6 +28,7 @@ import { bindQuickPlay } from './ui/quickPlay';
 import type { ClipSource } from './ui/clipSource';
 import { AreaController } from './ui/areas';
 import { SpotlightController } from './ui/spotlight';
+import { ComicController } from './ui/comic';
 import type { AreaLayer } from './data/sources/areaProviders';
 import { area, direction, distance, num, t, translatePage } from './i18n';
 
@@ -56,6 +57,8 @@ let loadToken = 0;
 let abort: AbortController | null = null;
 /** the square was built around a route's stretch (no searched point: the pin stays hidden until placed) */
 let routeSquare = false;
+/** a scene's figures stand where the pin is while a lesson plays: they take its place */
+let figuresOnPin = false;
 /** set by tests (window.__yourPlace.clipSeconds) for short clips */
 let clipSecondsForTests: number | null = null;
 const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#c8431a';
@@ -85,6 +88,8 @@ const debug = {
   lesson: () => lesson?.debugInfo() ?? null,
   /** the stop's spotlight: where (m from the centre), how wide, how far faded in */
   spotlight: () => spotlight?.debugInfo() ?? null,
+  /** the stop's scene: who stands on the model, what they say, and where on screen */
+  comic: () => comic?.debugInfo() ?? null,
   ready: () => ready?.debugInfo() ?? null,
   /** how far the camera stands to show a whole square of this size, on this screen (for tests) */
   squareDistance: (size: number) => squareDistance(size),
@@ -223,6 +228,13 @@ const makeAreas = (layer: AreaLayer): AreaController =>
 const homes = makeAreas('homes');
 const income = makeAreas('income');
 const spotlight = new SpotlightController({ viewer, modelCentre: () => (model ? modelCentre : null) });
+const comic = new ComicController({
+  viewer,
+  root: $('comic'),
+  modelCentre: () => (model ? modelCentre : null),
+  // what lies over the model: the bubbles keep clear of the credits and, while a lesson plays, of its card and board picture
+  avoid: () => [document.querySelector<HTMLElement>('.attribution'), ...(app.dataset.lesson === 'play' ? [$('lesson-bar'), $('lesson-board')] : [])].flatMap((e) => (e ? [e.getBoundingClientRect()] : [])),
+});
 const lesson = new LessonController({
   view: () => {
     if (!state.center || !model) return null;
@@ -270,6 +282,21 @@ const lesson = new LessonController({
   distance: (m) => distance(m),
   spotlight: (focus, view) => spotlight.set(focus, view ? decodeState(view).center : null),
   pinOrCentre: () => state.pin ?? state.center,
+  scene: (scene, stop) => {
+    const view = scene && stop ? decodeState(stop.view) : null;
+    const place = view?.center ?? null;
+    // the figures stand where the stop's pin is; without one at its spotlight, else in the middle of the square
+    const spot = stop ? parseFocus(stop.focus) : null;
+    comic.set(scene && view && place ? { ...scene, place, at: view.pin ?? (spot ? { lat: spot.lat, lon: spot.lon } : place) } : null);
+    // while the lesson plays they take the pin's place, unless the pin is the class's answer
+    const hide = !!scene && !!place && !scene.quiet && !stop?.check;
+    if (hide === figuresOnPin) return;
+    figuresOnPin = hide;
+    if (model) {
+      placePin(model);
+      viewer.requestRender();
+    }
+  },
 });
 /** How far the camera stands to show a whole square of this size, on this screen. */
 const squareDistance = (size: number): number => (viewer.defaultCamera().distance * size) / (model?.sizeM ?? state.size);
@@ -827,14 +854,15 @@ function placePin(m: CityModel): void {
     const [e, n] = makeProjector(state.center).toLocal(state.pin.lon, state.pin.lat);
     const h = state.size / 2;
     if (Math.abs(e) <= h && Math.abs(n) <= h) {
-      m.showPin(true);
-      return m.setPin(e, n, true);
+      m.showPin(!figuresOnPin);
+      // nor is the building under them painted as "this one"
+      return m.setPin(e, n, !figuresOnPin);
     }
     state.pin = null; // outside a smaller square
   }
   m.setPin(0, 0, false);
   // a route's square has no searched point at its centre
-  m.showPin(!(routeSquare && route?.active));
+  m.showPin(!(routeSquare && route?.active) && !figuresOnPin);
 }
 
 /** A click or tap on the model moves the pin there; share links carry it. */

@@ -461,8 +461,8 @@ export const pt: Messages = {
           ? `${Math.round(value * 100)}% do quadrado é mar, e a aula precisa de pelo menos ${Math.round(min * 100)}%.`
           : `${Math.round(value * 100)}% do quadrado é mar, e a aula permite no máximo ${Math.round((max ?? 0) * 100)}%.`,
   readyMade: (n) => `Sua aula está pronta: ${n} paradas para este lugar. Mude o que quiser e copie o link para a turma.`,
-  exampleTitle: 'Uma aula de exemplo',
-  exampleLede: 'Uma aula pronta sobre um lugar real, para ver o que uma aula pode ser. Ela roda como a turma a vê; “Alterar esta aula” mostra como foi montada.',
+  exampleTitle: 'Aulas de exemplo',
+  exampleLede: 'Aulas prontas sobre lugares reais, para ver o que uma aula pode ser. Elas rodam como a turma as vê; “Alterar esta aula” mostra como uma foi montada.',
   exampleOpen: 'Ver o exemplo',
   exampleStarted: 'Uma aula de exemplo: “Avançar” (ou Page Down) segue passo a passo. “Alterar esta aula” mostra como foi montada.',
 
@@ -495,9 +495,9 @@ export const pt: Messages = {
   opNone: 'Sem operador',
   levelGroups: ['Nível I · reproduzir', 'Nível II · explicar e aplicar', 'Nível III · julgar', 'Níveis I–III ao mesmo tempo'],
   subjectLabel: 'Disciplina',
-  subjects: { geo: 'Geografia', hist: 'História' },
+  subjects: { geo: 'Geografia', hist: 'História', eth: 'Ética' },
   opNotInList: (name: string) => `${name} (não está na lista desta disciplina)`,
-  opSource: 'Operadores e níveis segundo os requisitos de exame da KMK alemã para geografia e história; um nível pode variar conforme a disciplina.',
+  opSource: 'Operadores e níveis segundo os requisitos de exame da KMK alemã para geografia, história e ética; um nível pode variar conforme a disciplina.',
   levelShort: (mark: string) => `Nível ${mark}`,
   boardLabel: 'Esquema do quadro',
   boardHint: 'A parte do esquema do quadro desta parada',
@@ -526,4 +526,11 @@ export const pt: Messages = {
   focusPreview: (d) => `Destaque: ${d} ao redor de um ponto`,
   focusSaved: 'Fica em destaque o que está ao redor do alfinete: o resto do modelo esmaece enquanto a parada é mostrada. Para mover, ponha o alfinete em outro lugar e escolha de novo.',
   focusShowStopFirst: 'Mostre esta parada primeiro (o título dela na lista) e depois escolha o destaque.',
+
+  talkLabel: 'Cena, em quadrinhos',
+  talkHint: 'Uma linha por balão, p. ex.\nSócrates: O que é a coragem?\nLaques: (Hm …)',
+  talkNote:
+    'As figuras ficam onde está o alfinete da parada e dizem uma linha a cada Avançar. “Nome: texto” é um balão de fala, um texto entre (parênteses) um pensamento, uma linha sem nome o narrador. Sócrates, Platão, Aristóteles, Diógenes, Epicuro e a coruja têm figura própria.',
+  talkPreview: (n) => `Cena: ${n} ${n === 1 ? 'linha' : 'linhas'}`,
+  talkStage: 'Cena',
 };

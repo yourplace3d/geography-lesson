@@ -79,6 +79,7 @@ export class Viewer {
   private tapStart: { id: number; x: number; y: number; t: number; slop: number } | null = null;
   private readonly doubleTapListeners = new Set<(x: number, y: number) => void>();
   private readonly frameListeners = new Set<(dtMs: number) => void>();
+  private readonly viewListeners = new Set<() => void>();
   private lastFrame = 0;
   private lastTap: { x: number; y: number; t: number } | null = null;
   private reducedMotion = prefersReducedMotion();
@@ -160,6 +161,37 @@ export class Viewer {
   onFrame(fn: (dtMs: number) => void): () => void {
     this.frameListeners.add(fn);
     return () => this.frameListeners.delete(fn);
+  }
+
+  /**
+   * Called on every animation frame once the camera stands where the frame will show it (and
+   * `moving` says whether it still glides), before drawing: for what is drawn over the model and
+   * has to stay on its spot.
+   */
+  onView(fn: () => void): () => void {
+    this.viewListeners.add(fn);
+    return () => this.viewListeners.delete(fn);
+  }
+
+  /**
+   * Where a point on the ground shows on screen (client coordinates; metres E, N from the centre),
+   * or null where there is no model or the point is behind the camera.
+   */
+  screenOf(e: number, n: number): { x: number; y: number } | null {
+    if (!this.model) return null;
+    // the camera as it stands now, not as it was drawn last
+    this.camera.updateMatrixWorld();
+    const p = new Vector3(e, this.model.groundY(e, n), -n).project(this.camera);
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || p.z < -1 || p.z > 1) return null;
+    const r = this.canvas.getBoundingClientRect();
+    return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+  }
+
+  /** The part of the canvas not covered by UI (client coordinates): what the camera centres on. */
+  visibleBox(): { left: number; top: number; right: number; bottom: number } {
+    const r = this.canvas.getBoundingClientRect();
+    const { left, bottom } = this.insets();
+    return { left: r.left + left, top: r.top, right: r.right, bottom: r.bottom - bottom };
   }
 
   /** What is under a point of the canvas (client coordinates). */
@@ -359,6 +391,8 @@ export class Viewer {
     const from = this.getCameraState();
     const f = flight(from, c, 2 * Math.tan(this.visibleVfov() / 2) * this.visibleAspect());
     this.animation = { to: f.at(1), at: f.at, start: performance.now(), ms: f.ms };
+    // on its way from now on, not only from the next frame: what waits for the camera to arrive asks at once
+    this.moving = true;
     this.dirty = true;
     return f.ms;
   }
@@ -492,6 +526,7 @@ export class Viewer {
     }
     const moved = this.controls.update();
     this.moving = moved || !!this.animation;
+    this.viewListeners.forEach((fn) => fn());
     if (moved || this.dirty) {
       this.dirty = false;
       this.draw();

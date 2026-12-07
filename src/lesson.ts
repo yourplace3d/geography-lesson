@@ -11,6 +11,7 @@
 import type { Lang } from './i18n';
 import { levelOf, operatorById, SUBJECTS, type Span, type Subject } from './operators';
 import { decodeState } from './state';
+import { cleanTalk } from './comic/talk';
 
 export interface Stop {
   title: string;
@@ -31,6 +32,8 @@ export interface Stop {
   headline?: string;
   /** the stop's spotlight: the model fades outside this circle (see Focus) */
   focus?: string;
+  /** the stop's scene: figures speak in bubbles, one line per press (a script, see comic/talk.ts) */
+  talk?: string;
 }
 
 /** The stop opens with a big number or year and a sentence: its task waits for the next press. */
@@ -148,10 +151,10 @@ const text = (v: unknown, max: number): string =>
 /** A stop from anything read from a link or a file, or null if its view isn't one. */
 function cleanStop(raw: unknown): Stop | null {
   const o = raw as Stop;
-  const [title, task, view, check, op, board, expect, figure, headline, focus] = Array.isArray(raw)
+  const [title, task, view, check, op, board, expect, figure, headline, focus, talk] = Array.isArray(raw)
     ? raw
     : raw && typeof raw === 'object'
-      ? [o.title, o.task, o.view, o.check, o.op, o.board, o.expect, o.figure, o.headline, o.focus]
+      ? [o.title, o.task, o.view, o.check, o.op, o.board, o.expect, o.figure, o.headline, o.focus, o.talk]
       : [];
   if (typeof view !== 'string' || view.length > VIEW_MAX || !decodeState(view).center) return null;
   const stop: Stop = { title: text(title, TITLE_MAX), task: text(task, TASK_MAX), view };
@@ -170,12 +173,14 @@ function cleanStop(raw: unknown): Stop | null {
   if (h) stop.headline = h;
   const spot = parseFocus(focus);
   if (spot) stop.focus = formatFocus(spot);
+  const script = cleanTalk(talk);
+  if (script) stop.talk = script;
   return stop;
 }
 
 /** A stop as a link carries it: an array by position, without the empty parts at the end. */
 function packStop(s: Stop): string[] {
-  const a = [s.title, s.task, s.view, s.check ?? '', s.op ?? '', s.board ?? '', s.expect ?? '', s.figure ?? '', s.headline ?? '', s.focus ?? ''];
+  const a = [s.title, s.task, s.view, s.check ?? '', s.op ?? '', s.board ?? '', s.expect ?? '', s.figure ?? '', s.headline ?? '', s.focus ?? '', s.talk ?? ''];
   while (a.length > 3 && !a[a.length - 1]) a.pop();
   return a;
 }

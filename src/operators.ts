@@ -5,10 +5,12 @@
  *
  * The lists and levels are the KMK's, from its exam requirements (Einheitliche Prüfungsanforderungen
  * in der Abiturprüfung, Beschluss vom 01.12.1989 i. d. F. vom 10.02.2005) for history and for
- * geography; the states adapt them for lower secondary. **The level depends on the subject:**
+ * geography, and i. d. F. vom 16.11.2006 for ethics; the states adapt them for lower secondary. **The level depends on the subject:**
  * "vergleichen" is level II in geography and level III in history, and in history "interpretieren",
- * "erörtern" and "darstellen" ask for all three levels at once. An operator a subject's list doesn't
- * have has no level in that subject. "lokalisieren" is not in geography's verb list but in its
+ * "erörtern" and "darstellen" ask for all three levels at once; in ethics "begründen" is level III
+ * (II in history), and "gestalten", "entwerfen" and "debattieren", which the ethics requirements name
+ * for new forms of tasks, can ask for all three. An operator a subject's list doesn't have has no level
+ * in that subject. "lokalisieren" is not in geography's verb list but in its
  * description of level I ("Lokalisieren grundlegender geographischer Gegebenheiten").
  *
  * A stop names its operator by id (the German infinitive, as teachers know it). The hint is a
@@ -18,8 +20,8 @@
 
 import type { Lang } from './i18n';
 
-export type Subject = 'geo' | 'hist';
-export const SUBJECTS: readonly Subject[] = ['geo', 'hist'];
+export type Subject = 'geo' | 'hist' | 'eth';
+export const SUBJECTS: readonly Subject[] = ['geo', 'hist', 'eth'];
 
 export type Level = 1 | 2 | 3;
 /** a level, or 'all' for an operator that asks for all three at once */
@@ -50,7 +52,7 @@ export const OPERATORS: readonly Operator[] = [
   },
   {
     id: 'beschreiben',
-    levels: { geo: 1, hist: 1 },
+    levels: { geo: 1, hist: 1, eth: 1 },
     name: w('beschreiben', 'describe', 'describir', 'descrever'),
     hint: w(
       'Genau und geordnet in eigenen Worten sagen, was zu sehen ist.',
@@ -61,7 +63,7 @@ export const OPERATORS: readonly Operator[] = [
   },
   {
     id: 'wiedergeben',
-    levels: { geo: 1, hist: 1 },
+    levels: { geo: 1, hist: 1, eth: 1 },
     name: w('wiedergeben', 'restate', 'reproducir', 'reproduzir'),
     hint: w(
       'Mit eigenen Worten sagen, ohne den Sinn zu ändern.',
@@ -69,6 +71,14 @@ export const OPERATORS: readonly Operator[] = [
       'Decirlo con tus palabras sin cambiar el sentido.',
       'Dizer com suas palavras sem mudar o sentido.',
     ),
+    hintIn: {
+      eth: w(
+        'Einen Gedankengang geordnet und mit eigenen Worten zusammenfassen.',
+        'Sum up a line of thought in order, in your own words.',
+        'Resumir un razonamiento en orden, con tus palabras.',
+        'Resumir um raciocínio em ordem, com suas palavras.',
+      ),
+    },
   },
   {
     id: 'aufzeigen',
@@ -76,10 +86,17 @@ export const OPERATORS: readonly Operator[] = [
     name: w('aufzeigen', 'point out', 'señalar', 'apontar'),
     hint: w('Das Wesentliche erkennen und klar benennen.', 'Spot what matters and state it clearly.', 'Reconocer lo esencial y decirlo con claridad.', 'Reconhecer o essencial e dizê-lo com clareza.'),
   },
+  // ---- level I in ethics only
+  {
+    id: 'benennen',
+    levels: { eth: 1 },
+    name: w('benennen', 'state', 'mencionar', 'mencionar'),
+    hint: w('Ohne Erklärung aufzählen.', 'List them, without explaining.', 'Enumerar, sin explicar.', 'Enumerar, sem explicar.'),
+  },
   // ---- level I in one subject
   {
     id: 'zusammenfassen',
-    levels: { hist: 1 },
+    levels: { hist: 1, eth: 1 },
     name: w('zusammenfassen', 'summarise', 'resumir', 'resumir'),
     hint: w('Das Wichtigste kurz und geordnet wiedergeben.', 'Give the main points, short and in order.', 'Dar lo más importante, breve y en orden.', 'Dar o mais importante, de forma curta e em ordem.'),
   },
@@ -97,7 +114,7 @@ export const OPERATORS: readonly Operator[] = [
   },
   {
     id: 'skizzieren',
-    levels: { hist: 1 },
+    levels: { hist: 1, eth: 1 },
     name: w('skizzieren', 'outline', 'esbozar', 'esboçar'),
     hint: w('Das Wesentliche knapp und treffend in Worte fassen.', 'Put the main points into a few accurate words.', 'Expresar lo esencial en pocas palabras precisas.', 'Expressar o essencial em poucas palavras precisas.'),
   },
@@ -127,32 +144,32 @@ export const OPERATORS: readonly Operator[] = [
   // ---- level II in both
   {
     id: 'einordnen',
-    levels: { geo: 2, hist: 2 },
+    levels: { geo: 2, hist: 2, eth: 2 },
     name: w('einordnen', 'place in context', 'situar en su contexto', 'situar no contexto'),
     hint: w('In einen größeren Zusammenhang stellen: Zeit, Raum, Thema.', 'Fit it into a larger picture: time, place, topic.', 'Situarlo en un marco mayor: tiempo, lugar, tema.', 'Situar num quadro maior: tempo, lugar, tema.'),
   },
   {
     id: 'erklären',
-    levels: { geo: 2, hist: 2 },
+    levels: { geo: 2, hist: 2, eth: 2 },
     name: w('erklären', 'explain', 'explicar', 'explicar'),
     hint: w('Sagen, warum etwas so ist: Ursachen und Folgen verbinden.', 'Say why it is so: link causes and effects.', 'Decir por qué es así: unir causas y consecuencias.', 'Dizer por que é assim: ligar causas e consequências.'),
   },
   {
     id: 'erläutern',
-    levels: { geo: 2, hist: 2 },
+    levels: { geo: 2, hist: 2, eth: 2 },
     name: w('erläutern', 'explain with examples', 'explicar con ejemplos', 'explicar com exemplos'),
     hint: w('Erklären und mit Beispielen oder Belegen veranschaulichen.', 'Explain, and show it with examples or evidence.', 'Explicar y mostrarlo con ejemplos o pruebas.', 'Explicar e mostrar com exemplos ou evidências.'),
   },
   {
     id: 'analysieren',
-    levels: { geo: 2, hist: 2 },
+    levels: { geo: 2, hist: 2, eth: 2 },
     name: w('analysieren', 'analyse', 'analizar', 'analisar'),
     hint: w('Ein Material Schritt für Schritt nach Gesichtspunkten untersuchen.', 'Examine a source step by step, point by point.', 'Examinar un material paso a paso, según criterios.', 'Examinar um material passo a passo, segundo critérios.'),
   },
   // ---- level II in geography, level III in history
   {
     id: 'vergleichen',
-    levels: { geo: 2, hist: 3 },
+    levels: { geo: 2, hist: 3, eth: 2 },
     name: w('vergleichen', 'compare', 'comparar', 'comparar'),
     hint: w(
       'Gemeinsamkeiten und Unterschiede nach Gesichtspunkten darlegen.',
@@ -202,9 +219,17 @@ export const OPERATORS: readonly Operator[] = [
   },
   {
     id: 'begründen',
-    levels: { hist: 2 },
+    levels: { hist: 2, eth: 3 },
     name: w('begründen', 'give reasons', 'fundamentar', 'fundamentar'),
     hint: w('Eine Aussage mit Argumenten, Beispielen und Belegen stützen.', 'Back up a statement with arguments, examples and evidence.', 'Apoyar una afirmación con argumentos, ejemplos y pruebas.', 'Apoiar uma afirmação com argumentos, exemplos e evidências.'),
+    hintIn: {
+      eth: w(
+        'Eine Aussage mit Argumenten stützen, die andere nachvollziehen können.',
+        'Back up a statement with arguments others can follow.',
+        'Apoyar una afirmación con argumentos que otros puedan seguir.',
+        'Apoiar uma afirmação com argumentos que outros possam seguir.',
+      ),
+    },
   },
   {
     id: 'charakterisieren',
@@ -214,7 +239,7 @@ export const OPERATORS: readonly Operator[] = [
   },
   {
     id: 'herausarbeiten',
-    levels: { hist: 2 },
+    levels: { hist: 2, eth: 2 },
     name: w('herausarbeiten', 'bring out', 'deducir', 'depreender'),
     hint: w(
       'Im Material finden, was nicht ausdrücklich dasteht, und Zusammenhänge herstellen.',
@@ -225,9 +250,17 @@ export const OPERATORS: readonly Operator[] = [
   },
   {
     id: 'gegenüberstellen',
-    levels: { hist: 2 },
+    levels: { hist: 2, eth: 2 },
     name: w('gegenüberstellen', 'contrast', 'contraponer', 'contrapor'),
     hint: w('Zwei Seiten knapp nebeneinanderstellen und mit Argumenten gewichten.', 'Set two sides out briefly and weigh them with arguments.', 'Poner dos lados uno junto a otro y sopesarlos con argumentos.', 'Pôr dois lados lado a lado e pesá-los com argumentos.'),
+    hintIn: {
+      eth: w(
+        'Gemeinsamkeiten und Unterschiede herausfinden.',
+        'Find out what is the same and what differs.',
+        'Encontrar semejanzas y diferencias.',
+        'Encontrar semelhanças e diferenças.',
+      ),
+    },
   },
   {
     id: 'widerlegen',
@@ -235,10 +268,17 @@ export const OPERATORS: readonly Operator[] = [
     name: w('widerlegen', 'refute', 'refutar', 'refutar'),
     hint: w('Mit Argumenten zeigen, dass eine Behauptung nicht stimmt.', 'Show with arguments that a claim is wrong.', 'Mostrar con argumentos que una afirmación no es cierta.', 'Mostrar com argumentos que uma afirmação não é verdadeira.'),
   },
+  // ---- level II in ethics only
+  {
+    id: 'untersuchen',
+    levels: { eth: 2 },
+    name: w('untersuchen', 'examine', 'examinar', 'examinar'),
+    hint: w('Genau hinsehen und herausfinden, was für die Frage wichtig ist.', 'Look closely and find out what matters for the question.', 'Mirar con atención y encontrar lo importante para la pregunta.', 'Olhar com atenção e descobrir o que importa para a pergunta.'),
+  },
   // ---- level III in both
   {
     id: 'beurteilen',
-    levels: { geo: 3, hist: 3 },
+    levels: { geo: 3, hist: 3, eth: 3 },
     name: w('beurteilen', 'judge', 'juzgar', 'julgar'),
     hint: w(
       'Prüfen, ob etwas stimmt oder passt, und begründet urteilen, ohne eigene Werte (Sachurteil).',
@@ -246,10 +286,18 @@ export const OPERATORS: readonly Operator[] = [
       'Comprobar si es cierto o adecuado y juzgar con razones, sin tus propios valores.',
       'Verificar se é certo ou adequado e julgar com razões, sem seus próprios valores.',
     ),
+    hintIn: {
+      eth: w(
+        'Ein eigenes Urteil bilden und mit Gründen vertreten.',
+        'Form your own judgement and back it with reasons.',
+        'Formar un juicio propio y defenderlo con razones.',
+        'Formar um juízo próprio e defendê-lo com razões.',
+      ),
+    },
   },
   {
     id: 'bewerten',
-    levels: { geo: 3, hist: 3 },
+    levels: { geo: 3, hist: 3, eth: 3 },
     name: w('bewerten', 'evaluate', 'valorar', 'avaliar'),
     hint: w(
       'Begründet urteilen und dabei die eigenen Maßstäbe offenlegen (Werturteil).',
@@ -260,13 +308,13 @@ export const OPERATORS: readonly Operator[] = [
   },
   {
     id: 'stellungnehmen',
-    levels: { geo: 3, hist: 3 },
+    levels: { geo: 3, hist: 3, eth: 3 },
     name: w('Stellung nehmen', 'take a position', 'tomar posición', 'tomar posição'),
     hint: w('Eine eigene, begründete Meinung sagen und ihre Maßstäbe offenlegen.', 'Give your own reasoned view, and the values behind it.', 'Dar tu opinión razonada y los valores en que se basa.', 'Dar sua opinião fundamentada e os valores em que se baseia.'),
   },
   {
     id: 'entwickeln',
-    levels: { geo: 3, hist: 3 },
+    levels: { geo: 3, hist: 3, eth: 3 },
     name: w('entwickeln', 'develop', 'desarrollar', 'desenvolver'),
     hint: w('Aus den Ergebnissen eine eigene Deutung oder Lösung entwickeln.', 'Build your own interpretation or solution from the results.', 'Construir una interpretación o solución propia a partir de los resultados.', 'Construir uma interpretação ou solução própria a partir dos resultados.'),
   },
@@ -285,7 +333,7 @@ export const OPERATORS: readonly Operator[] = [
   // ---- level III in geography, all three levels at once in history
   {
     id: 'erörtern',
-    levels: { geo: 3, hist: 'all' },
+    levels: { geo: 3, hist: 'all', eth: 3 },
     name: w('erörtern', 'discuss', 'discutir', 'discutir'),
     hint: w(
       'Gründe dafür und dagegen abwägen und zu einem eigenen Urteil kommen.',
@@ -310,10 +358,16 @@ export const OPERATORS: readonly Operator[] = [
   // ---- level I in geography, all three levels at once in history
   {
     id: 'darstellen',
-    levels: { geo: 1, hist: 'all' },
+    levels: { geo: 1, hist: 'all', eth: 1 },
     name: w('darstellen', 'set out', 'exponer', 'expor'),
     hint: w('Geordnet und in Fachsprache wiedergeben, auch als Grafik.', 'Set it out in order, in the subject’s terms, also as a chart.', 'Exponerlo en orden, con términos de la materia, también en un gráfico.', 'Expor em ordem, com os termos da disciplina, também num gráfico.'),
     hintIn: {
+      eth: w(
+        'Geordnet und mit eigenen Worten wiedergeben.',
+        'Set it out in order, in your own words.',
+        'Exponerlo en orden, con tus palabras.',
+        'Expor em ordem, com suas palavras.',
+      ),
       hist: w(
         'Einen Zusammenhang mit Quellen beschreiben, erklären und beurteilen.',
         'Describe, explain and judge how things hang together, using sources.',
@@ -321,6 +375,38 @@ export const OPERATORS: readonly Operator[] = [
         'Descrever, explicar e julgar um processo com a ajuda de fontes.',
       ),
     },
+  },
+  // ---- level III in ethics only
+  {
+    id: 'auseinandersetzen',
+    levels: { eth: 3 },
+    name: w('sich auseinandersetzen', 'weigh up', 'confrontar', 'confrontar'),
+    hint: w('Gründe dafür und dagegen prüfen und begründet Stellung nehmen.', 'Test the reasons for and against, and take a reasoned position.', 'Examinar razones a favor y en contra y tomar una posición razonada.', 'Examinar razões a favor e contra e tomar uma posição fundamentada.'),
+  },
+  {
+    id: 'prüfen',
+    levels: { eth: 3 },
+    name: w('prüfen', 'test', 'poner a prueba', 'pôr à prova'),
+    hint: w('Untersuchen, ob eine Aussage stimmt und passt.', 'Find out whether a statement holds and fits.', 'Averiguar si una afirmación es cierta y encaja.', 'Averiguar se uma afirmação é certa e faz sentido.'),
+  },
+  // ---- all three levels at once, ethics only (the requirements name them for new forms of tasks)
+  {
+    id: 'gestalten',
+    levels: { eth: 'all' },
+    name: w('gestalten', 'create', 'crear', 'criar'),
+    hint: w('Aus dem, was du weißt, etwas Eigenes machen: einen Text, ein Bild, eine Szene.', 'Make something of your own from what you know: a text, a picture, a scene.', 'Hacer algo propio con lo que sabes: un texto, una imagen, una escena.', 'Fazer algo seu com o que você sabe: um texto, uma imagem, uma cena.'),
+  },
+  {
+    id: 'entwerfen',
+    levels: { eth: 'all' },
+    name: w('entwerfen', 'draft', 'diseñar', 'projetar'),
+    hint: w('Eine eigene Idee oder Lösung ausdenken und vorstellen.', 'Think up an idea or solution of your own and present it.', 'Idear una propuesta o solución propia y presentarla.', 'Pensar numa ideia ou solução própria e apresentá-la.'),
+  },
+  {
+    id: 'debattieren',
+    levels: { eth: 'all' },
+    name: w('debattieren', 'hold a debate', 'debatir con reglas', 'debater com regras'),
+    hint: w('In einem Streitgespräch nach Regeln eine Seite vertreten.', 'Speak for one side in a debate with rules.', 'Defender una postura en un debate con reglas.', 'Defender um lado num debate com regras.'),
   },
   // ---- all three levels at once, history only
   {

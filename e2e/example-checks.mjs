@@ -44,6 +44,8 @@ export async function exampleChecks({ browser, site, base, routeAll, expect, wat
   await page.waitForSelector('#land-example .ready-card');
   const card = await page.evaluate(() => ({ href: document.querySelector('#land-example a')?.getAttribute('href'), text: document.querySelector('#land-example')?.textContent ?? '' }));
   expect(card.href === 'app/#ex=athens' && /Athens in 3D: who had a say\?/.test(card.text) && /7 stops/.test(card.text), `the landing page lists the example lesson, leading into the app (${card.href})`);
+  const second = await page.evaluate(() => [...document.querySelectorAll('#land-example a')].map((a) => a.getAttribute('href')));
+  expect(second.length === 2 && second[1] === 'app/#ex=philosophers' && /What is a good life\? Philosophers in Athens/.test(card.text), 'and the philosophers’ lesson after it');
 
   // its link plays it at once, and becomes the lesson's own link
   await Promise.all([page.waitForURL(/\/app\//), page.click('#land-example a')]);
@@ -158,7 +160,7 @@ export async function exampleChecks({ browser, site, base, routeAll, expect, wat
   // the start screen lists it too, and in German it is in German
   await page.goto(base);
   await page.waitForSelector('#example-list .example-item');
-  expect(/Athens in 3D/.test(await page.textContent('#example-list')) && (await page.locator('#example-list .example-open').count()) === 1, 'the app’s start screen lists the example lesson');
+  expect(/Athens in 3D/.test(await page.textContent('#example-list')) && (await page.locator('#example-list .example-open').count()) === 2, 'the app’s start screen lists the example lessons, Athens first');
   await page.evaluate(() => localStorage.setItem('yp:lang', 'de'));
   await page.reload();
   await page.waitForSelector('#example-list .example-item');

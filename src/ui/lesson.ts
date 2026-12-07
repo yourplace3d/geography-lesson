@@ -13,6 +13,7 @@ import { formatCheck, judge, parseCheck, withoutPin, type Check, type PinAnswer 
 import { BOARD_MAX, boardAt, EXPECT_MAX, FIGURE_MAX, FOCUS_RADII, formatFocus, hasOpening, HEADLINE_MAX, lessonSubject, levelPath, parseFocus, withoutExpected, type Focus } from '../lesson';
 import { decodeState, samePlace } from '../state';
 import { cleanLesson, lessonFile, lessonHash, LINK_COMFORT, MAX_STOPS, moveStop, packLesson, parseLessonFile, readLessonHash, TASK_MAX, TITLE_MAX, unpackLesson, type Lesson, type Stop } from '../lesson';
+import { parseTalk, TALK_MAX, type TalkLine } from '../comic/talk';
 
 export interface LessonHost {
   /** the view shown now, as a link carries it; null before a place is open */
@@ -39,10 +40,16 @@ export interface LessonHost {
   spotlight(focus: Focus | null, view: string | null): void;
   /** where the pin stands: where someone put it, else the middle of the square; null before a place is open */
   pinOrCentre(): { lat: number; lon: number } | null;
+  /**
+   * Show a stop's scene as far as it has come (null: none): its figures stand in the stop's place.
+   * `quiet` while the scene is being written: it shows whole, and nothing hops as it changes.
+   */
+  scene(scene: { lines: readonly TalkLine[]; shown: number; quiet: boolean } | null, stop: Stop | null): void;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const DRAFT_KEY = 'gl:lesson';
+const NO_LINES: readonly TalkLine[] = [];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -68,6 +75,10 @@ export class LessonController {
   private added = new Set<number>();
   /** the stops whose task came after their opening (a big number and a sentence) */
   private revealed = new Set<number>();
+  /** how many lines of each stop's scene have come */
+  private said = new Map<number, number>();
+  /** the scripts read so far, as bubbles */
+  private scripts = new Map<string, readonly TalkLine[]>();
 
   constructor(private readonly host: LessonHost) {
     this.draft = this.readDraft();
@@ -81,7 +92,7 @@ export class LessonController {
   }
 
   debugInfo(): unknown {
-    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, projector: this.big, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title, phase: this.pendingOpening() ? 'opening' : 'task' } : null };
+    return { stops: this.draft.stops.length, title: this.draft.title, editing: this.editing, projector: this.big, playing: this.play ? { index: this.play.index, stops: this.play.lesson.stops.length, title: this.play.lesson.title, phase: this.phase(), said: this.said.get(this.play.index) ?? 0, lines: this.linesOf(this.play.lesson.stops[this.play.index]).length } : null };
   }
 
   /** Open the lesson a link names (the part after "#"). False if the link isn't a lesson's. */
@@ -136,6 +147,7 @@ export class LessonController {
     this.play = { lesson, code, index: -1 };
     this.added.clear();
     this.revealed.clear();
+    this.said.clear();
     this.host.playing(true);
     $('lesson-bar').hidden = false;
     this.goTo(index);
@@ -147,8 +159,11 @@ export class LessonController {
     const i = Math.max(0, Math.min(p.lesson.stops.length - 1, index));
     const stop = p.lesson.stops[i];
     const moved = i !== p.index;
-    // back to a stop: it shows as it was left, its task in view (like a slide show going back)
-    if (p.index >= 0 && i < p.index) this.revealed.add(i);
+    // back to a stop: it shows as it was left, its scene played and its task in view (like a slide show going back)
+    if (p.index >= 0 && i < p.index) {
+      this.revealed.add(i);
+      this.said.set(i, this.linesOf(stop).length);
+    } else if (moved) this.said.delete(i); // on to a stop: its scene starts from its first line
     p.index = i;
     $('lesson-count').textContent = [p.lesson.title, t.lessonStopOf(i + 1, p.lesson.stops.length)].filter(Boolean).join(' · ');
     $('lesson-stop-title').textContent = stop.title;
@@ -188,6 +203,7 @@ export class LessonController {
     if (hash !== location.hash) history.replaceState(null, '', hash);
     if (moved) this.host.show(stop.view);
     this.syncSpotlight();
+    this.syncScene();
   }
 
   /** Leave the player. The lesson played becomes the one being built, so it can be changed. */
@@ -213,34 +229,74 @@ export class LessonController {
     return !!p && !!stop && hasOpening(stop) && !this.revealed.has(p.index);
   }
 
+  /** A stop's scene as bubbles (none: an empty list). A script is read once, however often it is asked for. */
+  private linesOf(stop: Stop | null | undefined): readonly TalkLine[] {
+    const script = stop?.talk;
+    if (!script) return NO_LINES;
+    let lines = this.scripts.get(script);
+    if (!lines) {
+      // a scene being written is a new script with every letter
+      if (this.scripts.size > 60) this.scripts.clear();
+      lines = parseTalk(script);
+      this.scripts.set(script, lines);
+    }
+    return lines;
+  }
+
+  /** The stop has a scene whose lines haven't all come (they come after the opening, one per press). */
+  private pendingTalk(): boolean {
+    const p = this.play;
+    if (!p || this.pendingOpening()) return false;
+    return (this.said.get(p.index) ?? 0) < this.linesOf(p.lesson.stops[p.index]).length;
+  }
+
+  /** What the stop shows now: its opening alone, its scene line by line, or its task. */
+  private phase(): 'opening' | 'talk' | 'task' {
+    return this.pendingOpening() ? 'opening' : this.pendingTalk() ? 'talk' : 'task';
+  }
+
   /** The stop's board part, if it has one the teacher hasn't added yet (it comes after the task). */
   private pendingBoard(): boolean {
     const p = this.play;
-    return !!p && !!p.lesson.stops[p.index]?.board && !this.added.has(p.index) && !this.pendingOpening();
+    return !!p && !!p.lesson.stops[p.index]?.board && !this.added.has(p.index) && this.phase() === 'task';
   }
 
-  /** Next, Page Down and the right arrow: the stop's task after its opening, then its board part, then the next stop. */
+  /**
+   * Next, Page Down and the right arrow: after the stop's opening its scene, a line per press; then
+   * its task, then its board part, then the next stop.
+   */
   private forward(): void {
     const p = this.play;
     if (!p) return;
     if (this.pendingOpening()) this.reveal();
+    else if (this.pendingTalk()) this.sayLine();
     else if (this.pendingBoard()) this.addBoard();
     else this.goTo(p.index + 1);
   }
 
-  /** The task comes in after the stop's opening. */
+  /** The stop's opening is left: its scene starts with the first line, or (without one) the task comes in. */
   private reveal(): void {
     const p = this.play;
     if (!p) return;
     this.revealed.add(p.index);
+    if (this.pendingTalk()) this.said.set(p.index, (this.said.get(p.index) ?? 0) + 1);
     this.renderPhase();
   }
 
-  /** What the stop shows now: its opening alone, or its task (the opening stays above it, smaller). */
+  /** The scene's next line. */
+  private sayLine(): void {
+    const p = this.play;
+    if (!p) return;
+    this.said.set(p.index, (this.said.get(p.index) ?? 0) + 1);
+    this.renderPhase();
+  }
+
+  /** The card for what the stop shows now (after the opening it stays above, smaller), and the stage for its scene. */
   private renderPhase(): void {
-    $('lesson-bar').dataset.phase = this.pendingOpening() ? 'opening' : 'task';
+    $('lesson-bar').dataset.phase = this.phase();
     this.renderBoard();
     this.updateNext();
+    this.syncScene();
   }
 
   private addBoard(): void {
@@ -254,7 +310,7 @@ export class LessonController {
 
   private updateNext(): void {
     const p = this.play;
-    if (p) $<HTMLButtonElement>('lesson-next').disabled = p.index === p.lesson.stops.length - 1 && !this.pendingOpening() && !this.pendingBoard();
+    if (p) $<HTMLButtonElement>('lesson-next').disabled = p.index === p.lesson.stops.length - 1 && this.phase() === 'task' && !this.pendingBoard();
   }
 
   /**
@@ -405,6 +461,7 @@ export class LessonController {
       if (!out.figure?.trim()) delete out.figure;
       if (!out.headline?.trim()) delete out.headline;
       if (!out.focus) delete out.focus;
+      if (!out.talk?.trim()) delete out.talk;
       return out;
     };
     this.draft = { ...this.draft, stops: this.draft.stops.map((s, i) => (i === index ? merge(s) : s)) };
@@ -519,12 +576,22 @@ export class LessonController {
     levels.hidden = !path.length;
     levels.textContent = path.length ? [t.lessonLevels(path.map((l) => LEVEL_MARK[l]).join(' → ')), path.some(judges) ? '' : t.lessonNoLevel3].filter(Boolean).join(' ') : '';
     this.syncSpotlight();
+    this.syncScene();
   }
 
   /** The spotlight of the stop playing, or of the stop whose editor is open; none otherwise. */
   private syncSpotlight(): void {
     const stop = this.play ? this.play.lesson.stops[this.play.index] : this.editing !== null ? this.draft.stops[this.editing] : null;
     this.host.spotlight(stop ? parseFocus(stop.focus) : null, stop?.view ?? null);
+  }
+
+  /** The scene of the stop playing, as far as it has come; or the whole scene of the stop whose editor is open. */
+  private syncScene(): void {
+    const p = this.play;
+    const stop = p ? p.lesson.stops[p.index] : this.editing !== null ? this.draft.stops[this.editing] : null;
+    const lines = this.linesOf(stop);
+    if (!stop || !lines.length) this.host.scene(null, null);
+    else this.host.scene({ lines, shown: p ? (this.said.get(p.index) ?? 0) : lines.length, quiet: !p }, stop);
   }
 
   private item(stop: Stop, i: number): HTMLLIElement {
@@ -571,6 +638,8 @@ export class LessonController {
       if (check) li.append(el('p', { class: 'lesson-check-preview' }, `✓ ${this.checkLabel(check)}`));
       const spot = parseFocus(stop.focus);
       if (spot) li.append(el('p', { class: 'lesson-check-preview lesson-focus-preview' }, `◎ ${t.focusPreview(length(spot.radius))}`));
+      const lines = this.linesOf(stop).length;
+      if (lines) li.append(el('p', { class: 'lesson-check-preview lesson-talk-preview' }, `❝ ${t.talkPreview(lines)}`));
       return li;
     }
     const title = el('input', { type: 'text', class: 'lesson-edit-title', maxLength: TITLE_MAX, value: stop.title, placeholder: t.lessonStopTitle });
@@ -584,6 +653,8 @@ export class LessonController {
       const view = this.host.view();
       if (!view) return;
       this.update(i, { view }, false);
+      // the stop's figures stand where its view has the pin
+      this.syncScene();
       this.host.say(t.lessonRetaken);
     });
     const done = el('button', { type: 'button', class: 'btn btn-primary lesson-done' }, t.lessonDone);
@@ -651,7 +722,15 @@ export class LessonController {
     for (const r of radii.sort((a, b) => a - b)) spotPick.append(el('option', { value: String(r), textContent: t.focusAround(length(r)), selected: spot?.radius === r }));
     spotPick.addEventListener('change', () => this.setFocus(i, spotPick.value));
     const spotRow = el('label', { class: 'lesson-check-edit' }, el('span', {}, t.focusLabel), spotPick);
-    li.append(el('div', { class: 'lesson-editor' }, title, opening, opRow, opSource, task, checkRow, spotRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
+    // the scene: a short script, one bubble per line; it shows on the model as it is written
+    const talk = el('textarea', { class: 'lesson-edit-talk', maxLength: TALK_MAX, rows: 4, value: stop.talk ?? '', placeholder: t.talkHint });
+    talk.setAttribute('aria-label', t.talkLabel);
+    talk.addEventListener('input', () => {
+      this.update(i, { talk: talk.value }, false);
+      this.syncScene();
+    });
+    const scene = el('div', { class: 'lesson-field lesson-talk-edit' }, el('span', {}, t.talkLabel), talk, el('p', { class: 'lesson-op-source' }, t.talkNote));
+    li.append(el('div', { class: 'lesson-editor' }, title, opening, scene, opRow, opSource, task, checkRow, spotRow, labelled(t.boardLabel, board), labelled(t.expectLabel, expect), el('div', { class: 'lesson-editor-actions' }, retake, done)));
     return li;
   }
 

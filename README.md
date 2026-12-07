@@ -1,8 +1,9 @@
 # 3D Teaching
 
 **Geography lessons on a 3D model of any place. A teacher collects views of the model as stops, writes a
-task for each, and gives the class one link. Ready-made lessons adapt to the teacher's own place; an
-example lesson on Athens shows what a finished lesson can be. Free, no account, works on a tablet.**
+task for each, and gives the class one link. Ready-made lessons adapt to the teacher's own place; two
+example lessons on Athens show what a finished lesson can be, one in history and one in ethics, told as a
+comic on the model. Free, no account, works on a tablet.**
 
 **[Open 3D Teaching →](https://yourplace3d.github.io/geography-lesson/)** · [The app](https://yourplace3d.github.io/geography-lesson/app/) · [How it works](https://yourplace3d.github.io/geography-lesson/about/) · [Changelog](CHANGELOG.md)
 
@@ -10,7 +11,7 @@ example lesson on Athens shows what a finished lesson can be. Free, no account, 
 
 ## The pages
 
-- `/` (`index.html`, `src/landing.ts`): the landing page. What it is, the example lesson (it plays in the
+- `/` (`index.html`, `src/landing.ts`): the landing page. What it is, the example lessons (each plays in the
   app at `app/#ex=<id>`), the ready-made lessons (each opens the app at `app/#tpl=<id>`), and “Open a lesson
   file”, which turns the file into a lesson link. A lesson, view, ready-made or example link that lands here
   is passed on to the app.
@@ -32,10 +33,10 @@ the reason. The first is “Our town in 3D” (seven stops: orientation, map vie
 steep streets, water and green, land use on the satellite image, the town in its region), after the
 geography education standards' local-area topics.
 
-**The example lesson** (`src/examples.ts`, `src/ui/example.ts`): a finished lesson about one real place,
+**Example lessons** (`src/examples.ts`, `src/ui/example.ts`): a finished lesson about one real place,
 to show what a lesson can be and how one is built. Unlike a ready-made lesson it doesn't adapt to the
 teacher's place; only the camera adapts to the screen. It plays at once, as the class sees it (from the
-start screen, or the landing page's `app/#ex=athens`), and the address becomes its lesson link; “Change
+start screen, or the landing page's `app/#ex=<id>`), and the address becomes its lesson link; “Change
 this lesson” puts it in the builder. The first is **“Athens in 3D: who had a say?”** (“Athen in 3D: Wer
 bestimmte mit?”), history for ages 10–12, after Bavaria's Gymnasium 6 unit “Die griechische Antike”,
 Baden-Württemberg's 5/6 standard 3.1.3 and NRW's 5/6 Inhaltsfeld 2. Its seven stops share one 2 × 2 km
@@ -51,21 +52,38 @@ the Hellenic Parliament). Sites are placed after Wikipedia and the Pleiades gaze
 is a fixed clear day (11 September 2026), so it needs no search. Texts in German and English; the other
 languages get the English ones.
 
+The second is **“What is a good life? Philosophers in Athens”** (“Was ist ein gutes Leben? Philosophen in
+Athen”, `app/#ex=philosophers`), ethics for ages 10–12, after Baden-Württemberg's 5/6 standard 3.0.2.1
+“Glückliches und gutes Leben” and Bavaria's Ethik 5 unit “Wahrnehmung und Bedürfnisse”, told as a comic (see
+Scenes). Its seven stops share one 4 × 4 km square: the owl of Athena on the Acropolis (the questions are
+2,400 years old); Socrates and the general Laches on the Agora (about 420 BC: what is courage?); Plato at the
+Academy (about 387 BC: the cave, in three pictures); Diogenes in his jar by the Metroon (about 350 BC: the
+child and the cup); Aristotle at the Lyceum (335 BC: the middle between too little and too much, on a
+balance); Epicurus' Garden (306 BC: bread, a pot of cheese, and friends); and the whole city for the class's
+own answer. Each of the five stops opens with its year, so the board picture becomes a timeline; the
+operators climb from stating (I) to judging (III). What the figures say retells the sources freely; each
+expected answer names them (Plato's Laches, Apology and Republic; Diogenes Laertius; Aristotle's
+Nicomachean Ethics; Epicurus' Letter to Menoeceus and Principal Doctrines; Cicero, De finibus). Where the
+Garden lay is not known: its stop stands on the road from the Dipylon gate to the Academy, lights nothing,
+and says so.
+
 A stop on Public transport, Homes or Income shows its data only if the class loads the same data: the link
 never carries a file, and the builder says so when such a stop is added.
 
 **Class mode** (one projector, a class without devices): a stop can also name its task's **operator** and
 hold a **board part** and an **expected answer**; a lesson names its **subject** and its **language**.
-Operators and their levels of demand (AFB I–III) are the KMK's lists for geography and for history (exam
-requirements, 1989 as amended 2005; `src/operators.ts`): the level depends on the subject (`vergleichen` is
-II in geography, III in history; in history `interpretieren`, `erörtern` and `darstellen` ask for all three).
+Operators and their levels of demand (AFB I–III) are the KMK's lists for geography, for history (exam
+requirements, 1989 as amended 2005) and for ethics (1989 as amended 2006; `src/operators.ts`): the level
+depends on the subject (`vergleichen` is II in geography and ethics, III in history; in history
+`interpretieren`, `erörtern` and `darstellen` ask for all three, in ethics `gestalten`, `entwerfen` and
+`debattieren` do).
 The player shows the operator in the lesson's language with its level and a one-line hint, builds the board
 picture from the stops before (a stop's own part waits until the teacher adds it, by its button or by the next
 press of Next, Page Down or the right arrow, like a build in a slide show), keeps the expected answer behind a
 button (the link and the file carry it unless the teacher ticks "Leave out the expected answers"), and has a projector view (see
 Presenting). Page Down and Page Up (a presenter's clicker) move between
 stops, and so do the arrow keys on the card. In the link a stop is an array by position
-(`[title, task, view, check, op, board, expect, figure, headline, focus]`, empty ends dropped) and the lesson carries `v`, `sj`
+(`[title, task, view, check, op, board, expect, figure, headline, focus, talk]`, empty ends dropped) and the lesson carries `v`, `sj`
 (subject) and `l` (language); the file has `version: 2`, `subject` and `lang`. Older links and files open:
 without a subject a lesson is geography, without a language it shows in the viewer's.
 
@@ -85,11 +103,36 @@ when needed (a tab at each new stop, open when a part is added). The new fields 
 so apps from before skip them. "Our town in 3D" opens its relief stop with the height difference measured on
 the place.
 
+**Scenes** (a stop's `talk`): a stop can have a short scene, played like a comic. Drawn figures stand on
+the model where the stop's pin is (without one: at its spotlight, else in the middle of the square) and
+speak in bubbles, one line per press of Next, after the opening and before the task; the pin makes way
+for them. The scene is a script, one bubble per line (`src/comic/talk.ts`): `Socrates: What is courage?`
+is a speech bubble, a line wholly in brackets after the name a thought, a line without a name the
+narrator's box, and `[[cave-shadows]]` at the start of a line puts a picture panel in the bubble. Up to 12
+lines of up to 240 characters. The cast (`src/comic/figures.ts`: Socrates, Plato, Aristotle, Diogenes in
+his jar, Epicurus, a soldier, an owl, a woman, a man, a girl, a boy) answers to its names in German,
+English, Spanish and Portuguese; any other name gets one of the plain figures and keeps its name. The
+picture panels (`src/comic/art.ts`) are Plato's cave in three pictures and a balance for Aristotle's middle.
+All of it is our own SVG drawings, animated with CSS (a figure hops and moves its mouth when its line
+comes, the shadows pass along the cave's wall, the balance comes to rest); where the device asks for less
+motion, nothing moves. The first two speakers stand there from the start; a third takes the place of
+whoever spoke longest ago; each shows its latest line, the earlier one stepping back. The stage
+(`src/ui/comic.ts`) is HTML over the model, always the same size, placed each frame at its spot on the
+ground (`Viewer.screenOf`); it lays out every line once, unseen, when the camera arrives, and stands where
+all of them fit on screen, clear of the stop's card, the board picture and the credits, so the figures keep
+their place through the scene. Where the screen is too crowded for that (a long task in the projector's bar,
+the board picture open), it makes do with room for what shows now, and at last with the one bubble being
+read. On the projector everything is larger; on a narrow screen only the line being read shows, above the
+figures. On the way to a stop the owl flies along, if it has a part in the
+scene there or had one in the scene before. Going back shows a stop with its scene played; on to it
+again, the scene starts from its first line (so Back, then Next, plays it again). In the builder a stop's
+editor has the script as a text field, and the scene shows on the model as it is written.
+
 ## Counting
 
 Per day, counts only (`src/count.ts`): visits (`new`: a browser seen for the first time; `back`: the
 first visit of a day by one seen before; detail `landing`, `app` or `lesson`), lessons `made` (`link` or
-`file`), lessons `opened` from a link, and `ready`-made lessons used (by id; the example as `athens`). Each is a call to the
+`file`), lessons `opened` from a link, and `ready`-made lessons used (by id; the examples as `athens` and `philosophers`). Each is a call to the
 database function `count_teach(kind, detail)` on Supabase, which only accepts those words and adds 1 to
 that day's row in `teach_counts`; browsers can't read the table. The browser keeps one note, the day of
 its last visit (`tl:seen`), to tell new from returning. Nothing is counted on local addresses or in a
@@ -340,7 +383,7 @@ the picture shown, nothing else.
 
 `npm test` covers projection, terrain decoding/resampling, polygon clipping and ring assembly,
 OSM parsing (multipolygons, courtyards, building parts, clipping), the height rule, the sea fill,
-building-mesh winding and exaggeration, URL state, the pages, lessons (the link code, the file, damaged input), ready-made lessons (the place check, the stops made for a place), the example lesson (texts that fit, every site well inside its square, one square for all stops, the levels and openings, the sources, the satellite picture's tile, the link's length), counting (new and returning visits, no counting on local addresses), routes (GPX and TCX parsing, distances, the stretch that fits
+building-mesh winding and exaggeration, URL state, the pages, lessons (the link code, the file, damaged input), ready-made lessons (the place check, the stops made for a place), the example lessons (texts that fit, every site well inside its square, one square for all stops, the levels and openings, the sources, the satellite picture's tile, the link's length; the philosophers' scenes, cast and pictures, the same in both languages), scenes (the script: who speaks, thoughts, the narrator, picture panels, names in four languages, the limits; who stands on the stage after each line; the drawings), counting (new and returning visits, no counting on local addresses), routes (GPX and TCX parsing, distances, the stretch that fits
 the model, hiding the ends, the replay clock, the share-link code), steepness (grades over a window,
 classes, bridges, climbs, height totals, the profile), and traffic counts (the request, parsing, the last
 24 hours, adding up both directions of a road, the chart's scale), and timetables (ZIP reading, CSV with
@@ -375,7 +418,12 @@ a year, the start of the archive, a month, the link, another size of square, rem
 doesn't answer, and a phone. The example lesson (Athens with its real terrain; the synthetic map has no
 buildings there): from the landing page and the start screen, its openings, operators and board parts, the
 camera flying to each site on the one model, the spotlights, the pin on the Pnyx, a message on the projector
-clear of the stop's text, the builder, and German. It fails on any console error.
+clear of the stop's text, the builder, and German. Scenes, on the philosophers' lesson
+(`e2e/comic-checks.mjs`): the figures on their spot in place of the pin, a line per press and the task
+after the last, the owl flying along, thoughts, the narrator's box, the picture panels, the stage on
+screen and clear of the card (also on the projector and on a phone, where one bubble shows at a time), Back
+and playing a scene again, the script in the builder and a scene written there, the link carrying it, and
+nothing moving where less motion is asked for. It fails on any console error.
 
 ## Licence
 
